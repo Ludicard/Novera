@@ -33,6 +33,7 @@
   <section class="tarjeta autorizacion no-imprimir">
     <h2>Autorización</h2>
     <p>Revisa el detalle, los montos y las condiciones. Si está correcta, autorízala para que se pueda enviar al cliente.</p>
+    <p><a class="boton" href="{% url 'trabajos:proforma_pdf' p.pk %}?ver=1" target="_blank" rel="noopener">👁 Vista previa del PDF</a></p>
     <form method="post" action="{% url 'trabajos:proforma_estado' p.pk %}">
       {% csrf_token %}
       <label class="bloque">Observaciones <small class="tenue">(obligatorias si la devuelves)</small>

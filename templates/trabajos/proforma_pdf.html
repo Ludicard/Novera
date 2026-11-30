@@ -25,6 +25,7 @@
   .doc { width: 42%; }
   .doc .titulo { font-size: 17pt; font-weight: bold; letter-spacing: 1px; color: {{ tema.legible }}; margin: 0 0 4px; }
   .doc .numero { font-size: 11pt; font-weight: bold; margin-bottom: 6px; }
+  .doc .previa { margin: 0 0 6px; font-size: 8pt; font-weight: bold; color: #b42318; }
   .doc table td { padding: 1.5px 0; }
   .doc table td:first-child { color: #52606d; width: 48%; }
   .seccion { margin-top: 10px; }
@@ -72,6 +73,7 @@
       <div class="caja">
         <p class="titulo">PROFORMA</p>
         <p class="numero">No. {{ p.numero }}</p>
+        {% if vista_previa %}<p class="previa">VISTA PREVIA · Pendiente de autorización</p>{% endif %}
         <table>
           <tr><td>Fecha de emisión:</td><td>{{ p.fecha|date:"d/m/Y" }}</td></tr>
           <tr><td>Validez:</td><td>{{ p.validez_dias }} día{{ p.validez_dias|pluralize }}</td></tr>

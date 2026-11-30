@@ -553,6 +553,29 @@ class ProformaPdfTests(Base):
         self.p.save()
         self.assertContains(self.client.get(self.p.get_absolute_url()), "Descargar PDF")
 
+    def test_manager_ve_la_vista_previa_antes_de_autorizar(self):
+        entrar_como(self.client, User.objects.create_user("mana", password=CLAVE), MANAGER)
+        self.p.estado = Proforma.Estado.POR_AUTORIZAR
+        self.p.save()
+        url = reverse("trabajos:proforma_pdf", args=[self.p.pk])
+        r = self.client.get(self.p.get_absolute_url())
+        self.assertContains(r, "Vista previa del PDF")
+        self.assertNotContains(r, "Descargar PDF")
+        r = self.client.get(url)
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        self.assertIn("inline", r["Content-Disposition"])
+        self.assertIn("Vista previa PF-00001", r["Content-Disposition"])
+        self.p.refresh_from_db()
+        self.assertEqual(self.p.estado, "POR_AUTORIZAR")
+        # Devuelta: no hay vista previa. Autorizada: el PDF definitivo.
+        self.p.estado = Proforma.Estado.DEVUELTA
+        self.p.save()
+        self.assertRedirects(self.client.get(url), self.p.get_absolute_url())
+        self.p.estado = Proforma.Estado.AUTORIZADA
+        self.p.save()
+        self.assertNotContains(self.client.get(self.p.get_absolute_url()), "Vista previa del PDF")
+        self.assertIn('filename="Proforma PF-00001', self.client.get(url)["Content-Disposition"])
+
     def test_tecnico_no_descarga_proformas(self):
         entrar_como(self.client, self.tec, TECNICO)
         r = self.client.get(reverse("trabajos:proforma_pdf", args=[self.p.pk]))

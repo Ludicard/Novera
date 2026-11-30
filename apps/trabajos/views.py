@@ -515,19 +515,21 @@ def proforma_pdf(request, pk):
     from apps.configuracion.models import datos_emisor, tema_proforma
 
     p = get_object_or_404(Proforma.objects.select_related("cliente", "creado_por"), pk=pk)
-    if not p.autorizada:
+    # Mientras está por autorizar, solo el Manager la ve, marcada como vista previa.
+    vista_previa = p.estado == Proforma.Estado.POR_AUTORIZAR and request.rol == MANAGER
+    if not p.autorizada and not vista_previa:
         messages.error(request, "El PDF se puede generar cuando el Manager haya autorizado la proforma.")
         return redirect(p)
     empresa = datos_emisor(request.empresa)
     logo = empresa.get("logo_ruta")
     html = render_to_string("trabajos/proforma_pdf.html", {
         "p": p, "lineas": p.lineas.all(), "empresa": empresa, "tema": tema_proforma(request.empresa),
-        "logo": f"file://{logo}" if logo else None,
+        "logo": f"file://{logo}" if logo else None, "vista_previa": vista_previa,
         "elaborado_por": (p.creado_por.get_full_name() or p.creado_por.username) if p.creado_por else "",
     })
     pdf = HTML(string=html, base_url=str(settings.BASE_DIR)).write_pdf()
     respuesta = HttpResponse(pdf, content_type="application/pdf")
-    nombre = f"Proforma {p.numero} - {slugify(p.nombre_cliente)[:40]}.pdf"
-    disposicion = "inline" if request.GET.get("ver") else "attachment"
+    nombre = f"{'Vista previa' if vista_previa else 'Proforma'} {p.numero} - {slugify(p.nombre_cliente)[:40]}.pdf"
+    disposicion = "inline" if vista_previa or request.GET.get("ver") else "attachment"
     respuesta["Content-Disposition"] = f'{disposicion}; filename="{nombre}"'
     return respuesta
