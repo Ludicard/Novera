@@ -145,6 +145,58 @@ class ProformasYOrdenesTests(Base):
         self.assertEqual(Proforma.objects.count(), 0)
         self.assertNotContains(self.client.get(reverse("trabajos:proformas")), "orrador")
 
+    def datos_sin_registrar(self, nombre="Pepito", **extra):
+        return {"cliente": "", "cliente_nombre": nombre, "fecha": timezone.localdate().isoformat(), "validez_dias": 15,
+                "porcentaje_iva": "15", **lineas({"tipo": "SERVICIO", "descripcion": "Revisión", "cantidad": "1", "unidad": "u",
+                                                   "precio_unitario": "40"}), **extra}
+
+    def test_cliente_no_registrado_pregunta_antes_de_guardar(self):
+        url = reverse("trabajos:proforma_nueva")
+        self.assertContains(self.client.get(url), "dlg-registrar-cliente")
+        r = self.client.post(url, self.datos_sin_registrar())  # sin decidir
+        self.assertIn("«Pepito» no está registrado", str(r.context["form"].errors["cliente"]))
+        self.assertContains(r, 'value="Pepito"')  # el texto no se pierde
+        # Con otro error en la proforma no se registra el cliente
+        self.client.post(url, {**self.datos_sin_registrar(registrar_cliente="si"), "lineas-0-precio_unitario": ""})
+        self.assertFalse(Proforma.objects.exists())
+        self.assertFalse(Cliente.objects.filter(nombre="Pepito").exists())
+
+    def test_cliente_no_registrado_se_guarda(self):
+        self.client.post(reverse("trabajos:proforma_nueva"), self.datos_sin_registrar("  Pepito   Pérez ", registrar_cliente="si"))
+        p = Proforma.objects.get()
+        self.assertEqual((p.cliente.nombre, p.cliente_nombre, p.cliente.empresa, p.estado),
+                         ("Pepito Pérez", "", p.empresa, "POR_AUTORIZAR"))
+        self.assertContains(self.client.get(reverse("trabajos:proforma_nueva")), "Pepito Pérez")  # ya está en la lista
+
+    def test_cliente_escrito_que_ya_existe_se_enlaza_sin_preguntar(self):
+        self.client.post(reverse("trabajos:proforma_nueva"), self.datos_sin_registrar("edificio central"))
+        self.assertEqual(Proforma.objects.get().cliente, self.cliente)
+        self.assertEqual(Cliente.objects.count(), 1)
+
+    def test_cliente_no_registrado_solo_en_la_proforma_y_registrarlo_despues(self):
+        self.client.post(reverse("trabajos:proforma_nueva"), self.datos_sin_registrar(registrar_cliente="no"))
+        p = Proforma.objects.get()
+        self.assertEqual((p.cliente, p.nombre_cliente, p.numero, p.estado), (None, "Pepito", "PF-00001", "POR_AUTORIZAR"))
+        self.assertFalse(Cliente.objects.filter(nombre="Pepito").exists())
+        self.assertContains(self.client.get(p.get_absolute_url()), "Registrar cliente")
+        self.assertContains(self.client.get(reverse("trabajos:proforma_editar", args=[p.pk])), 'value="Pepito"')
+        for params in ({"q": "pepi"}, {"orden": "cliente"}):
+            self.assertContains(self.client.get(reverse("trabajos:proformas"), params), "Pepito")
+        self.autorizar_como_manager(p)
+        r = self.client.get(reverse("trabajos:proforma_pdf", args=[p.pk]))
+        self.assertIn("pepito.pdf", r["Content-Disposition"])
+        estado = reverse("trabajos:proforma_estado", args=[p.pk])
+        self.client.post(estado, {"accion": "enviar"})
+        self.autorizar_como_manager(p, "procesar")
+        self.assertContains(self.client.get(reverse("trabajos:orden_nueva")), "Pepito")
+        self.client.post(estado, {"accion": "generar_orden"})  # sin registrar no hay orden
+        self.assertFalse(OrdenTrabajo.objects.exists())
+        self.client.post(reverse("trabajos:proforma_registrar_cliente", args=[p.pk]))
+        p.refresh_from_db()
+        self.assertEqual((p.cliente.nombre, p.cliente_nombre, p.estado), ("Pepito", "", "PROCESADA"))
+        self.client.post(estado, {"accion": "generar_orden"})
+        self.assertEqual(OrdenTrabajo.objects.get().cliente, p.cliente)
+
     def test_ordenar_listado_y_nueva_desde_el_detalle(self):
         p1 = self.crear_proforma()
         p2 = Proforma.objects.create(cliente=self.cliente, fecha=p1.fecha - timedelta(days=3), empresa=p1.empresa)

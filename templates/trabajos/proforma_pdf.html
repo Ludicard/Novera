@@ -85,7 +85,7 @@
 
 <div class="caja seccion">
   <table class="cliente">
-    <tr><td class="et">Razón social / Nombres:</td><td colspan="3"><b>{{ p.cliente.nombre }}</b></td></tr>
+    <tr><td class="et">Razón social / Nombres:</td><td colspan="3"><b>{{ p.nombre_cliente }}</b></td></tr>
     <tr><td class="et">{{ p.cliente.tipo_identificacion|default:"RUC / C.I." }}:</td><td>{{ p.cliente.identificacion|default:"—" }}</td>
         <td class="et">Teléfono:</td><td>{{ p.cliente.telefono|default:"—" }}</td></tr>
     <tr><td class="et">Dirección:</td><td>{{ p.cliente.direccion|default:"—" }}</td>

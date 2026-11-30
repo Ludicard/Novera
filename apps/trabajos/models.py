@@ -105,7 +105,9 @@ class Proforma(DeEmpresa, Auditoria):
         RECHAZADA = "RECHAZADA", "Rechazada por el cliente"
 
     numero = models.CharField("Número", max_length=20, editable=False)
-    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="proformas")
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="proformas", null=True, blank=True)
+    # Cuando el cliente no está registrado y se eligió no guardarlo: solo su nombre, para esta proforma.
+    cliente_nombre = models.CharField("Cliente no registrado", max_length=200, blank=True)
     fecha = models.DateField(default=timezone.localdate)
     validez_dias = models.PositiveSmallIntegerField("Validez (días)", default=15)
     titulo = models.CharField("Resumen", max_length=200, blank=True, help_text="Se toma del detalle de la cotización.")
@@ -138,10 +140,30 @@ class Proforma(DeEmpresa, Auditoria):
 
     class Meta:
         ordering = ["-fecha", "-numero"]
-        constraints = [models.UniqueConstraint(fields=["empresa", "numero"], name="proforma_numero_unico_por_empresa")]
+        constraints = [
+            models.UniqueConstraint(fields=["empresa", "numero"], name="proforma_numero_unico_por_empresa"),
+            models.CheckConstraint(
+                condition=models.Q(cliente__isnull=False) | ~models.Q(cliente_nombre=""), name="proforma_con_cliente",
+                violation_error_message="La proforma necesita un cliente.",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.numero} · {self.titulo}"
+
+    @property
+    def nombre_cliente(self):
+        """El cliente registrado o, si no lo está, el nombre escrito en la proforma."""
+        return self.cliente.nombre if self.cliente else self.cliente_nombre
+
+    def registrar_cliente(self):
+        """Guarda en Clientes el nombre escrito en la proforma (o usa el que ya exista con ese nombre) y lo enlaza."""
+        self.cliente = (
+            Cliente.objects.filter(nombre__iexact=self.cliente_nombre).first()
+            or Cliente.objects.create(nombre=self.cliente_nombre)
+        )
+        self.cliente_nombre = ""
+        return self.cliente
 
     def get_absolute_url(self):
         return reverse("trabajos:proforma", args=[self.pk])
@@ -210,7 +232,7 @@ class Proforma(DeEmpresa, Auditoria):
     def resumen_desde_lineas(self):
         """El «trabajo a realizar» ya no se escribe aparte: se toma de la primera línea del detalle."""
         primera = self.lineas.order_by("pk").first()
-        texto = primera.descripcion if primera else f"Cotización para {self.cliente}"
+        texto = primera.descripcion if primera else f"Cotización para {self.nombre_cliente}"
         n = self.lineas.count()
         if n > 1:
             texto = f"{texto} y {n - 1} ítem{'s' if n > 2 else ''} más"

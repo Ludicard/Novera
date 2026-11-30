@@ -12,7 +12,7 @@ class LineaInline(admin.TabularInline):
 class ProformaAdmin(admin.ModelAdmin):
     list_display = ["numero", "cliente", "titulo", "fecha", "estado"]
     list_filter = ["estado"]
-    search_fields = ["numero", "titulo", "cliente__nombre"]
+    search_fields = ["numero", "titulo", "cliente__nombre", "cliente_nombre"]
     autocomplete_fields = ["cliente"]
     inlines = [LineaInline]
 

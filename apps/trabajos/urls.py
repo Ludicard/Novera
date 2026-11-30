@@ -15,6 +15,7 @@ urlpatterns = [
     path("proformas/<int:pk>/", views.proforma, name="proforma"),
     path("proformas/<int:pk>/editar/", views.proforma_editar, name="proforma_editar"),
     path("proformas/<int:pk>/estado/", views.proforma_estado, name="proforma_estado"),
+    path("proformas/<int:pk>/registrar-cliente/", views.proforma_registrar_cliente, name="proforma_registrar_cliente"),
     path("proformas/<int:pk>/pdf/", views.proforma_pdf, name="proforma_pdf"),
     path("formas-pago/", views.formas_pago, name="formas_pago"),
     path("formas-pago/nueva/", views.forma_pago_rapida, name="forma_pago_rapida"),

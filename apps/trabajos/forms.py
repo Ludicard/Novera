@@ -42,13 +42,14 @@ class ProformaForm(ClientesActivosMixin, forms.ModelForm):
     class Meta:
         model = Proforma
         fields = [
-            "cliente", "fecha", "validez_dias", "porcentaje_iva", "descripcion",
+            "cliente", "cliente_nombre", "fecha", "validez_dias", "porcentaje_iva", "descripcion",
             "forma_pago", "garantia_cantidad", "garantia_unidad", "garantia_nota",
             "ejecucion_cantidad", "ejecucion_unidad", "ejecucion_nota", "condiciones_generales", "notas",
         ]
         widgets = {
             "fecha": FECHA,
             "cliente": forms.Select(attrs={"data-buscar": "cliente"}),
+            "cliente_nombre": forms.HiddenInput(),
             "descripcion": forms.Textarea(attrs={"rows": 2, "placeholder": "Opcional: indicaciones para la orden de trabajo (no sale en el PDF)"}),
             "garantia_cantidad": forms.NumberInput(attrs={"min": "0", "placeholder": "Ej.: 3"}),
             "ejecucion_cantidad": forms.NumberInput(attrs={"min": "0", "placeholder": "Ej.: 15"}),
@@ -62,6 +63,10 @@ class ProformaForm(ClientesActivosMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Si lo escrito en el buscador no es un cliente registrado, el texto va en cliente_nombre y al enviar se
+        # pregunta si se registra (registrar_cliente: «si» o «no»).
+        self.fields["cliente"].required = False
+        self.fields["cliente"].widget.attrs["data-texto-libre"] = self["cliente_nombre"].auto_id
         opciones = list(FormaPago.objects.filter(activa=True).values_list("nombre", flat=True))
         actual = self.instance.forma_pago if self.instance.pk else ""
         if actual and actual not in opciones:
@@ -75,6 +80,31 @@ class ProformaForm(ClientesActivosMixin, forms.ModelForm):
                 for campo in ("forma_pago", "garantia_cantidad", "garantia_unidad", "garantia_nota", "condiciones_generales",
                               "ejecucion_unidad", "ejecucion_nota"):
                     self.initial.setdefault(campo, getattr(ultima, campo))
+
+    def clean_cliente_nombre(self):
+        return " ".join(self.cleaned_data["cliente_nombre"].split())
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("cliente"):
+            datos["cliente_nombre"] = ""
+            return datos
+        nombre = datos.get("cliente_nombre")
+        if "cliente" in self.errors or "cliente_nombre" in self.errors:
+            return datos
+        if not nombre:
+            self.add_error("cliente", "Elige el cliente o escribe su nombre.")
+            return datos
+        existente = Cliente.objects.filter(nombre__iexact=nombre).first()
+        if existente:
+            datos["cliente"], datos["cliente_nombre"] = existente, ""
+        elif self.data.get("registrar_cliente") not in ("si", "no"):
+            self.add_error("cliente", f"«{nombre}» no está registrado. Vuelve a enviar la proforma e indica si quieres guardarlo.")
+        return datos
+
+    @property
+    def hay_que_registrar_cliente(self):
+        return not self.cleaned_data.get("cliente") and self.data.get("registrar_cliente") == "si"
 
 
 class FormaPagoForm(forms.ModelForm):

@@ -9,7 +9,7 @@
   <p class="tenue">Estas proformas ya fueron procesadas por el Manager. Al generar la orden se copian el cliente, el trabajo y los materiales cotizados.</p>
   {% for pf in proformas_listas %}
   <div class="fila-simple">
-    <div><a class="numero" href="{{ pf.get_absolute_url }}">{{ pf.numero }}</a> {{ pf.titulo }}<small class="tenue bloque">{{ pf.cliente }} · procesada {{ pf.fecha_procesada|date:"d/m/Y" }}</small></div>
+    <div><a class="numero" href="{{ pf.get_absolute_url }}">{{ pf.numero }}</a> {{ pf.titulo }}<small class="tenue bloque">{{ pf.nombre_cliente }} · procesada {{ pf.fecha_procesada|date:"d/m/Y" }}</small></div>
     <form method="post" action="{% url 'trabajos:proforma_estado' pf.pk %}" class="en-linea">{% csrf_token %}
       <button class="boton chico primario" name="accion" value="generar_orden">Generar orden</button></form>
   </div>

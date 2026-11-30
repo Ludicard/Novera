@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -25,7 +26,7 @@ ORDEN_PROFORMAS = {
     "numero": ("Número ascendente", ["numero"]),
     "-fecha": ("Fecha más reciente", ["-fecha", "-numero"]),
     "fecha": ("Fecha más antigua", ["fecha", "numero"]),
-    "cliente": ("Cliente (A-Z)", ["cliente__nombre", "-numero"]),
+    "cliente": ("Cliente (A-Z)", [Coalesce("cliente__nombre", "cliente_nombre"), "-numero"]),
 }
 
 
@@ -47,7 +48,8 @@ def proformas(request):
     if estado:
         qs = qs.filter(estado=estado)
     if q:
-        qs = qs.filter(Q(numero__icontains=q) | Q(titulo__icontains=q) | Q(cliente__nombre__icontains=q))
+        qs = qs.filter(Q(numero__icontains=q) | Q(titulo__icontains=q) | Q(cliente__nombre__icontains=q)
+                       | Q(cliente_nombre__icontains=q))
     orden = request.GET.get("orden", "")
     if orden not in ORDEN_PROFORMAS:
         orden = "-numero"
@@ -90,11 +92,14 @@ def _guardar_proforma(request, proforma=None):
             else:
                 p.estado = Proforma.Estado.POR_AUTORIZAR
                 p.autorizada_por, p.fecha_autorizacion = None, None
+            registrado = p.registrar_cliente() if form.hay_que_registrar_cliente else None
             p.save()
             lineas.instance = p
             lineas.save()
             p.titulo = p.resumen_desde_lineas()
             p.save(update_fields=["titulo"])
+        if registrado:
+            messages.success(request, f"«{registrado}» quedó registrado como cliente.")
         if request.rol == MANAGER:
             messages.success(request, f"Proforma {p.numero} guardada y autorizada (${p.total:,.2f}).")
         else:
@@ -151,6 +156,9 @@ def proforma_estado(request, pk):
     if accion == "generar_orden" and getattr(p, "orden", None):
         messages.info(request, f"Esta proforma ya tiene la orden {p.orden.numero}.")
         return redirect(p.orden)
+    if accion == "generar_orden" and p.estado == E.PROCESADA and not p.cliente:
+        messages.error(request, f"«{p.cliente_nombre}» no está registrado. Regístralo como cliente para generar la orden de trabajo.")
+        return redirect(p)
     if accion not in transiciones or p.estado not in transiciones[accion][0]:
         messages.error(request, "Esa acción no es posible en el estado actual de la proforma.")
         return redirect(p)
@@ -190,6 +198,21 @@ def proforma_estado(request, pk):
         if siguiente:  # el Manager sigue con la próxima pendiente
             return redirect(siguiente)
         return redirect("trabajos:proformas")
+    return redirect(p)
+
+
+@requiere_rol(*GESTION)
+@require_POST
+def proforma_registrar_cliente(request, pk):
+    """Registra como cliente el nombre escrito en la proforma (no cambia nada de lo autorizado)."""
+    p = get_object_or_404(Proforma, pk=pk)
+    if p.cliente:
+        messages.info(request, f"«{p.cliente}» ya está registrado.")
+        return redirect(p)
+    with transaction.atomic():
+        cliente = p.registrar_cliente()
+        p.save(update_fields=["cliente", "cliente_nombre", "actualizado"])
+    messages.success(request, f"«{cliente}» quedó registrado como cliente. Completa sus datos cuando los tengas.")
     return redirect(p)
 
 
@@ -504,7 +527,7 @@ def proforma_pdf(request, pk):
     })
     pdf = HTML(string=html, base_url=str(settings.BASE_DIR)).write_pdf()
     respuesta = HttpResponse(pdf, content_type="application/pdf")
-    nombre = f"Proforma {p.numero} - {slugify(p.cliente.nombre)[:40]}.pdf"
+    nombre = f"Proforma {p.numero} - {slugify(p.nombre_cliente)[:40]}.pdf"
     disposicion = "inline" if request.GET.get("ver") else "attachment"
     respuesta["Content-Disposition"] = f'{disposicion}; filename="{nombre}"'
     return respuesta

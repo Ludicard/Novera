@@ -12,7 +12,8 @@
   <section class="tarjeta">
     <h2>Datos</h2>
     <div class="campos campos-doc">
-      <div class="campo descripcion">{% include "usuarios/_campo.html" with campo=form.cliente %}</div>
+      <div class="campo descripcion">{% include "usuarios/_campo.html" with campo=form.cliente %}
+        {{ form.cliente_nombre }}<input type="hidden" name="registrar_cliente" value="" autocomplete="off"></div>
       {% include "usuarios/_campo.html" with campo=form.fecha %}
       {% include "usuarios/_campo.html" with campo=form.validez_dias %}
       {% include "usuarios/_campo.html" with campo=form.porcentaje_iva %}
@@ -67,6 +68,17 @@
     <div class="acciones"><button type="button" class="boton" data-cerrar>Cancelar</button><button class="boton primario">Agregar y elegir</button></div>
   </form>
 </dialog>
+
+<dialog id="dlg-registrar-cliente" class="dialogo" aria-labelledby="registrar-titulo">
+  <h2 id="registrar-titulo">Cliente no registrado</h2>
+  <p><strong id="registrar-nombre"></strong> no está registrado en la base de proformas. ¿Quieres guardarlo?</p>
+  <p class="tenue">Si lo guardas, se le podrán hacer proformas en el futuro.</p>
+  <div class="acciones">
+    <button type="button" class="boton" data-cerrar>Cancelar</button>
+    <button type="button" class="boton" data-registrar="no">No, solo en esta proforma</button>
+    <button type="button" class="boton primario" data-registrar="si">Sí, guardarlo</button>
+  </div>
+</dialog>
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'js/formset.js' %}"></script>
@@ -85,6 +97,24 @@
     select.dispatchEvent(new Event("change", { bubbles: true }));  // actualiza el buscador
     dlg.close();
   });
+})();
+// Al enviar con un cliente que no está registrado, se pregunta si se guarda.
+(function () {
+  var form = document.getElementById("form-proforma"), dlg = document.getElementById("dlg-registrar-cliente");
+  var decision = form.elements.registrar_cliente;
+  form.addEventListener("submit", function (e) {
+    var nombre = form.elements.cliente.value ? "" : form.elements.cliente_nombre.value.trim();
+    if (!nombre || decision.value) return;
+    e.preventDefault();
+    document.getElementById("registrar-nombre").textContent = nombre;
+    dlg.showModal();
+    dlg.querySelector('[data-registrar="si"]').focus();
+  });
+  dlg.querySelector("[data-cerrar]").addEventListener("click", function () { dlg.close(); });
+  dlg.querySelectorAll("[data-registrar]").forEach(function (b) {
+    b.addEventListener("click", function () { decision.value = b.dataset.registrar; dlg.close(); form.requestSubmit(); });
+  });
+  window.addEventListener("pageshow", function () { decision.value = ""; });  // al volver atrás, preguntar de nuevo
 })();
 </script>
 {% endblock %}
