@@ -1,6 +1,6 @@
 """Proformas (cotizaciones), órdenes de trabajo e informes de los técnicos.
 
-Flujo: Proforma (borrador → enviada → aprobada/rechazada) → al aprobarse se genera la Orden de trabajo,
+Flujo: Proforma (por autorizar → autorizada → enviada → procesada) → al procesarse se genera la Orden de trabajo,
 que lleva técnicos asignados, instrucciones, materiales, herramientas, horas estimadas y fechas.
 Los técnicos trabajan solo por órdenes de trabajo y reportan con Informes. Una factura puede incluir varias órdenes.
 """
@@ -51,9 +51,6 @@ class UnidadTiempo(models.TextChoices):
     ANIOS = "ANIOS", "años"
 
 
-CLIENTE_POR_DEFECTO = "Cliente"  # nombre en la vista previa de un borrador sin cliente
-
-
 class UnidadEjecucion(models.TextChoices):
     DIAS_LABORABLES = "DIAS_LAB", "días laborables"
     DIAS = "DIAS", "días"
@@ -96,12 +93,9 @@ class FormaPago(DeEmpresa):
 class Proforma(DeEmpresa, Auditoria):
     """Flujo: se solicita autorización → el Manager la autoriza (o la devuelve con observaciones) →
     se envía al cliente → el Manager la «procesa» (el cliente la aceptó) → se genera la orden de trabajo.
-    En cualquier momento tras enviarla puede marcarse como rechazada por el cliente.
-    Antes de todo eso puede guardarse como borrador: sin número, sin datos completos y con PDF de vista previa.
-    El número se asigna al solicitar la autorización."""
+    En cualquier momento tras enviarla puede marcarse como rechazada por el cliente."""
 
     class Estado(models.TextChoices):
-        BORRADOR = "BORRADOR", "Borrador"
         POR_AUTORIZAR = "POR_AUTORIZAR", "Por autorizar"
         DEVUELTA = "DEVUELTA", "Devuelta para corregir"
         AUTORIZADA = "AUTORIZADA", "Autorizada"
@@ -110,10 +104,8 @@ class Proforma(DeEmpresa, Auditoria):
         APROBADA = "APROBADA", "Con orden de trabajo"
         RECHAZADA = "RECHAZADA", "Rechazada por el cliente"
 
-    numero = models.CharField("Número", max_length=20, editable=False, blank=True)
-    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="proformas", null=True, blank=True)
-    # Solo en borradores: el nombre escrito en el buscador de cliente cuando ese cliente aún no está registrado.
-    cliente_provisional = models.CharField("Cliente no registrado", max_length=200, blank=True)
+    numero = models.CharField("Número", max_length=20, editable=False)
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="proformas")
     fecha = models.DateField(default=timezone.localdate)
     validez_dias = models.PositiveSmallIntegerField("Validez (días)", default=15)
     titulo = models.CharField("Resumen", max_length=200, blank=True, help_text="Se toma del detalle de la cotización.")
@@ -146,31 +138,17 @@ class Proforma(DeEmpresa, Auditoria):
 
     class Meta:
         ordering = ["-fecha", "-numero"]
-        constraints = [models.UniqueConstraint(
-            fields=["empresa", "numero"], condition=~models.Q(numero=""), name="proforma_numero_unico_por_empresa",
-        )]
+        constraints = [models.UniqueConstraint(fields=["empresa", "numero"], name="proforma_numero_unico_por_empresa")]
 
     def __str__(self):
-        return f"{self.etiqueta} · {self.titulo}"
-
-    @property
-    def etiqueta(self):
-        """El número, o «Borrador» mientras no se haya solicitado la autorización."""
-        return self.numero or "Borrador"
-
-    @property
-    def nombre_cliente(self):
-        """El cliente registrado, o el nombre escrito en un borrador, o un nombre genérico."""
-        if self.cliente:
-            return self.cliente.nombre
-        return self.cliente_provisional or CLIENTE_POR_DEFECTO
+        return f"{self.numero} · {self.titulo}"
 
     def get_absolute_url(self):
         return reverse("trabajos:proforma", args=[self.pk])
 
     def save(self, *args, **kwargs):
         self.asignar_empresa()
-        if not self.numero and self.estado != self.Estado.BORRADOR:
+        if not self.numero:
             self.numero = siguiente_numero(Proforma, "PF", self.empresa)
         super().save(*args, **kwargs)
 
@@ -216,7 +194,7 @@ class Proforma(DeEmpresa, Auditoria):
     def editable(self):
         """Solo mientras no esté autorizada: lo que se envía al cliente es exactamente lo que autorizó el Manager.
         Para cambiar una autorizada, el Manager la devuelve para corregir."""
-        return self.estado in (self.Estado.BORRADOR, self.Estado.POR_AUTORIZAR, self.Estado.DEVUELTA)
+        return self.estado in (self.Estado.POR_AUTORIZAR, self.Estado.DEVUELTA)
 
     @property
     def autorizada(self):
@@ -232,7 +210,7 @@ class Proforma(DeEmpresa, Auditoria):
     def resumen_desde_lineas(self):
         """El «trabajo a realizar» ya no se escribe aparte: se toma de la primera línea del detalle."""
         primera = self.lineas.order_by("pk").first()
-        texto = primera.descripcion if primera else f"Cotización para {self.cliente or self.cliente_provisional or 'cliente por definir'}"
+        texto = primera.descripcion if primera else f"Cotización para {self.cliente}"
         n = self.lineas.count()
         if n > 1:
             texto = f"{texto} y {n - 1} ítem{'s' if n > 2 else ''} más"

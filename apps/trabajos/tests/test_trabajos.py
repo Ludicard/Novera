@@ -135,6 +135,16 @@ class ProformasYOrdenesTests(Base):
         r = self.client.get(reverse("trabajos:proformas"))
         self.assertContains(r, "Por autorizar")
 
+    def test_ya_no_se_puede_guardar_como_borrador(self):
+        url = reverse("trabajos:proforma_nueva")
+        self.assertNotContains(self.client.get(url), "orrador")
+        r = self.client.post(url, {"cliente": "", "fecha": timezone.localdate().isoformat(), "validez_dias": 15,
+                                   "porcentaje_iva": "15", "accion": "borrador", **lineas()})
+        self.assertEqual(r.status_code, 200)  # vuelve al formulario con los errores
+        self.assertIn("cliente", r.context["form"].errors)
+        self.assertEqual(Proforma.objects.count(), 0)
+        self.assertNotContains(self.client.get(reverse("trabajos:proformas")), "orrador")
+
     def test_ordenar_listado_y_nueva_desde_el_detalle(self):
         p1 = self.crear_proforma()
         p2 = Proforma.objects.create(cliente=self.cliente, fecha=p1.fecha - timedelta(days=3), empresa=p1.empresa)
@@ -148,46 +158,6 @@ class ProformasYOrdenesTests(Base):
         self.assertEqual(numeros("no-existe"), ["PF-00003", "PF-00002", "PF-00001"])
         self.assertContains(self.client.get(url, {"orden": "numero"}), '<option value="numero" selected>')
         self.assertContains(self.client.get(p1.get_absolute_url()), f'href="{reverse("trabajos:proforma_nueva")}"')
-
-    def test_borrador_sin_cliente_ni_detalle_y_luego_solicitar(self):
-        anterior = self.crear_proforma()  # PF-00001
-        base = {"fecha": timezone.localdate().isoformat(), "validez_dias": 15, "porcentaje_iva": "15",
-                "cliente_provisional": "ClientePepe", "accion": "borrador"}
-        vacia = {"tipo": "SERVICIO", "descripcion": "", "cantidad": "1", "unidad": "u", "precio_unitario": ""}
-        r = self.client.post(reverse("trabajos:proforma_nueva"), {**base, **lineas(vacia)})  # la fila vacía del formulario
-        b = Proforma.objects.exclude(pk=anterior.pk).get()
-        self.assertRedirects(r, b.get_absolute_url())
-        self.assertEqual((b.estado, b.numero, b.cliente, b.nombre_cliente), ("BORRADOR", "", None, "ClientePepe"))
-        # Puede haber varios borradores sin número a la vez
-        self.client.post(reverse("trabajos:proforma_nueva"), {**base, **lineas()})
-        self.assertEqual(Proforma.objects.filter(numero="").count(), 2)
-        # Vista previa en PDF
-        r = self.client.get(reverse("trabajos:proforma_pdf", args=[b.pk]))
-        self.assertEqual(r["Content-Type"], "application/pdf")
-        self.assertIn("Proforma borrador - clientepepe.pdf", r["Content-Disposition"])
-        self.assertContains(self.client.get(reverse("trabajos:proformas"), {"estado": "BORRADOR"}), "ClientePepe")
-        # El Manager no autoriza un borrador directamente
-        self.autorizar_como_manager(b)
-        b.refresh_from_db()
-        self.assertEqual(b.estado, "BORRADOR")
-        # Solicitar la autorización exige cliente y detalle; entonces recibe el siguiente número
-        datos = {**base, "accion": ""}
-        r = self.client.post(reverse("trabajos:proforma_editar", args=[b.pk]), {**datos, **lineas()})
-        self.assertEqual(r.status_code, 200)
-        self.assertIn("«ClientePepe» no está registrado", r.context["form"].errors["cliente"][0])
-        # Sin nombre, el borrador sale como «Cliente»
-        self.client.post(reverse("trabajos:proforma_nueva"), {**base, "cliente_provisional": "", **lineas()})
-        self.assertEqual(Proforma.objects.filter(numero="").order_by("pk").last().nombre_cliente, "Cliente")
-        datos["cliente"] = self.cliente.pk
-        datos.update(lineas({"tipo": "SERVICIO", "descripcion": "Revisión", "cantidad": "1", "unidad": "u", "precio_unitario": "50"}))
-        self.client.post(reverse("trabajos:proforma_editar", args=[b.pk]), datos)
-        b.refresh_from_db()
-        self.assertEqual((b.estado, b.numero, b.titulo, b.cliente_provisional), ("POR_AUTORIZAR", "PF-00002", "Revisión", ""))
-        # Ya numerada, no vuelve a borrador
-        self.client.post(reverse("trabajos:proforma_editar", args=[b.pk]), {**datos, "accion": "borrador"})
-        b.refresh_from_db()
-        self.assertEqual(b.estado, "POR_AUTORIZAR")
-        self.assertEqual(self.client.get(reverse("trabajos:proforma_pdf", args=[b.pk])).status_code, 302)
 
     def test_formas_de_pago(self):
         from apps.trabajos.models import FormaPago

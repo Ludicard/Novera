@@ -132,7 +132,7 @@ def informacion_general(request):
             "atrasadas": abiertas.filter(fecha_fin__lt=hoy).count(),
             "sin_tecnico": abiertas.filter(tecnicos__isnull=True).count(),
             "terminadas_mes": OrdenTrabajo.objects.filter(estado=OrdenTrabajo.Estado.TERMINADA, actualizado__date__gte=inicio_mes).count(),
-            "pf_por_responder": Proforma.objects.filter(estado__in=[Proforma.Estado.POR_AUTORIZAR, Proforma.Estado.BORRADOR]).count(),
+            "pf_por_responder": Proforma.objects.filter(estado=Proforma.Estado.POR_AUTORIZAR).count(),
             "pf_mes": pf_mes.count(),
             "tasa_aprobacion": round(aprobadas / pf_respondidas.count() * 100) if pf_respondidas.exists() else None,
             "clientes": Cliente.objects.filter(activo=True).count(),
