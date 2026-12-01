@@ -17,7 +17,7 @@
 <form method="get" class="tarjeta barra-busqueda">
   <input type="hidden" name="estado" value="{{ estado }}">
   <div class="busqueda"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por número, trabajo o cliente…"></div>
-  <button class="boton">{% include "_ico.html" with i="buscar" %}Buscar</button>
+  <button class="boton">Buscar</button>
   <label class="ordenar-por">Ordenar por
     <select name="orden" onchange="this.form.submit()">
       {% for clave, nombre in opciones_orden %}<option value="{{ clave }}"{% if clave == orden %} selected{% endif %}>{{ nombre }}</option>{% endfor %}

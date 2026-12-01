@@ -8,7 +8,7 @@
     <h1>{{ cliente.nombre }}{% if cliente.agente_retencion %} <span class="estado parcial">Agente de retención</span>{% endif %}</h1>
   </div>
   <div class="acciones-encabezado">
-    <a class="boton" href="{% url 'clientes:editar' cliente.pk %}">{% include "_ico.html" with i="editar" %}Editar</a>
+    <a class="boton" href="{% url 'clientes:editar' cliente.pk %}">Editar</a>
     <a class="boton" href="{% url 'trabajos:proforma_nueva' %}?cliente={{ cliente.pk }}">{% include "_ico.html" with i="mas" %} Proforma</a>
     <a class="boton" href="{% url 'trabajos:orden_nueva' %}?cliente={{ cliente.pk }}">{% include "_ico.html" with i="mas" %} Orden de trabajo</a>
     {% if rol == "administrador" %}<a class="boton primario" href="{% url 'facturas:nueva' %}?cliente={{ cliente.pk }}">{% include "_ico.html" with i="mas" %} Factura o recibo</a>{% endif %}

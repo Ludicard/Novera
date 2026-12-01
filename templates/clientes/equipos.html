@@ -22,7 +22,7 @@
     <option value="">Todos los tipos</option>
     {% for v, t in tipos %}<option value="{{ v }}" {% if v == tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}
   </select>
-  <button class="boton">{% include "_ico.html" with i="buscar" %}Buscar</button>
+  <button class="boton">Buscar</button>
 </form>
 <div class="tarjeta sin-relleno desplazable">
 <table class="lista facturas">

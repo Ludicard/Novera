@@ -9,13 +9,13 @@
     <a class="boton" href="{% url 'trabajos:proforma_pdf' p.pk %}?ver=1" target="_blank" rel="noopener">{% include "_ico.html" with i="ver" %}Ver PDF</a>
     <a class="boton" href="{% url 'trabajos:proforma_pdf' p.pk %}">{% include "_ico.html" with i="descargar" %}Descargar PDF</a>
     {% endif %}
-    {% if p.editable %}<a class="boton" href="{% url 'trabajos:proforma_editar' p.pk %}">{% include "_ico.html" with i="editar" %}{% if p.estado == "DEVUELTA" %}Corregir{% else %}Editar{% endif %}</a>{% endif %}
+    {% if p.editable %}<a class="boton" href="{% url 'trabajos:proforma_editar' p.pk %}">{% if p.estado == "DEVUELTA" %}Corregir{% else %}Editar{% endif %}</a>{% endif %}
     {% if p.estado == "AUTORIZADA" or p.estado == "ENVIADA" or p.estado == "PROCESADA" %}
     <form method="post" action="{% url 'trabajos:proforma_estado' p.pk %}" class="en-linea">
       {% csrf_token %}
       {% if p.estado == "AUTORIZADA" %}<button class="boton" name="accion" value="enviar">{% include "_ico.html" with i="enviar" %}Marcar como enviada</button>{% endif %}
       {% if p.estado == "ENVIADA" and rol == "manager" %}
-      <button class="boton primario" name="accion" value="procesar" onclick="return confirm('¿Procesar la proforma? Quedará lista para generar la orden de trabajo.')">{% include "_ico.html" with i="procesar" %}Procesar</button>
+      <button class="boton primario" name="accion" value="procesar" onclick="return confirm('¿Procesar la proforma? Quedará lista para generar la orden de trabajo.')">Procesar</button>
       {% endif %}
       {% if p.estado == "PROCESADA" %}
       <button class="boton primario" name="accion" value="generar_orden">{% include "_ico.html" with i="mas" %} Generar orden de trabajo</button>
@@ -40,7 +40,7 @@
         <textarea name="observacion" rows="2" placeholder="Ej.: revisar el precio de la mano de obra…"></textarea></label>
       <div class="acciones">
         <button class="boton primario" name="accion" value="autorizar">{% include "_ico.html" with i="ok" %}Autorizar</button>
-        <button class="boton texto-rojo" name="accion" value="devolver">{% include "_ico.html" with i="volver" %}Devolver para corregir</button>
+        <button class="boton texto-rojo" name="accion" value="devolver">Devolver para corregir</button>
       </div>
     </form>
   </section>
@@ -61,7 +61,7 @@
     <form method="post" action="{% url 'trabajos:proforma_estado' p.pk %}" class="formulario">
       {% csrf_token %}
       <label class="bloque">¿Qué hay que corregir? <textarea name="observacion" rows="2" required></textarea></label>
-      <div class="acciones"><button class="boton texto-rojo" name="accion" value="devolver">{% include "_ico.html" with i="volver" %}Devolver para corregir</button></div>
+      <div class="acciones"><button class="boton texto-rojo" name="accion" value="devolver">Devolver para corregir</button></div>
     </form>
   </details>
   {% endif %}

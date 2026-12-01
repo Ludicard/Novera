@@ -6,7 +6,7 @@
   <div><span class="tenue">{{ e.get_tipo_display }} · <a href="{{ e.cliente.get_absolute_url }}">{{ e.cliente }}</a></span>
     <h1>{{ e.nombre }} {% if not e.activo %}<span class="estado anulada">Retirado</span>{% endif %}</h1></div>
   <div class="acciones-encabezado">
-    <a class="boton" href="{% url 'clientes:equipo_editar' e.pk %}">{% include "_ico.html" with i="editar" %}Editar</a>
+    <a class="boton" href="{% url 'clientes:equipo_editar' e.pk %}">Editar</a>
     <a class="boton primario" href="{% url 'trabajos:orden_nueva' %}?cliente={{ e.cliente_id }}&equipo={{ e.pk }}">{% include "_ico.html" with i="mas" %} Orden de trabajo</a>
   </div>
 </div>

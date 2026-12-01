@@ -44,7 +44,7 @@
     <div class="seccion-titulo"><h2>Materiales y herramientas</h2><small>Lo que hay que llevar o comprar</small></div>
     {% include "trabajos/_formset.html" with fs=recursos %}
   </section>
-  <div class="acciones fija"><button class="boton primario">{% include "_ico.html" with i="guardar" %}Guardar orden</button>
+  <div class="acciones fija"><button class="boton primario">Guardar orden</button>
     <a class="boton discreto" href="{% if orden %}{{ orden.get_absolute_url }}{% else %}{% url 'trabajos:ordenes' %}{% endif %}">Cancelar</a></div>
 </form>
 {% if not orden %}
@@ -61,7 +61,6 @@
   </form>
   <div class="ventana-cuerpo">
     <div class="opcion-proforma{% if not proforma %} elegida{% endif %}">
-      <span class="opcion-icono neutro">{% include "_ico.html" with i="editar" %}</span>
       <div class="elegir-texto"><strong>Sin proforma</strong><small class="tenue">Llenar la orden a mano</small></div>
       <a class="boton chico" data-elegir href="{% url 'trabajos:orden_nueva' %}" aria-label="Sin proforma">Elegir</a>
     </div>

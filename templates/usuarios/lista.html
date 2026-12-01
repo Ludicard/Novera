@@ -20,7 +20,7 @@
   <div class="busqueda"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span>
     <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, usuario o email…" autocomplete="off">
   </div>
-  <button class="boton">{% include "_ico.html" with i="buscar" %}Buscar</button>
+  <button class="boton">Buscar</button>
 </form>
 
 <div class="tarjeta sin-relleno desplazable">
@@ -41,7 +41,7 @@
       <td>{% if u.is_active %}<span class="estado pagada">Activa</span>{% else %}<span class="estado anulada">Desactivada</span>{% endif %}</td>
       <td class="acciones-col nowrap">
         {% if u.editable %}
-          <a class="boton chico" href="{% url 'usuarios:editar' u.pk %}">{% include "_ico.html" with i="editar" %}Editar</a>
+          <a class="boton chico" href="{% url 'usuarios:editar' u.pk %}">Editar</a>
           {% if u != user %}
           <form method="post" action="{% url 'usuarios:activar' u.pk %}" class="en-linea"
                 onsubmit="return confirm('{% if u.is_active %}¿Desactivar la cuenta de {{ u.username|escapejs }}? Ya no podrá iniciar sesión.{% else %}¿Reactivar la cuenta de {{ u.username|escapejs }}?{% endif %}')">

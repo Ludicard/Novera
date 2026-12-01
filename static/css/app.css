@@ -266,7 +266,8 @@ h1 .estado { font-size: .85rem; }
 .boton.ancho { width: 100%; }
 .boton:focus-visible, .enlace:focus-visible, .pestana:focus-visible, a:focus-visible, summary:focus-visible, .selector-ventana:focus-visible { outline: 2px solid var(--primario-texto); outline-offset: 2px; }
 .topbar a:focus-visible, .topbar summary:focus-visible { outline-color: var(--sobre-primario); }
-.ico { width: 1.1em; height: 1.1em; flex: 0 0 auto; }
+.ico { width: 1rem; height: 1rem; flex: 0 0 auto; }
+.opcion-icono .ico, .boton.icono .ico { width: 1.15rem; height: 1.15rem; }
 .enlace { background: none; border: 0; padding: 0; font: inherit; color: var(--primario-texto); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .enlace.rojo { color: var(--rojo); }
 
@@ -506,8 +507,8 @@ body.con-seleccion .contenedor { padding-bottom: 6rem; }
   .opcion-proforma { flex-wrap: wrap; }
   .opcion-proforma [data-elegir] { margin-left: auto; }
   #form-orden .campo.titulo { grid-column: auto; }
-  .opcion-proforma .elegir-texto { flex-basis: calc(100% - 3.4rem); }
-  .opcion-proforma .elegir-monto { flex: 1; padding-left: 3.3rem; }
+  .opcion-proforma .elegir-texto { flex-basis: 100%; }
+  .opcion-proforma .elegir-monto { flex: 1; }
   .dialogo.ancho { overflow-y: auto; } .ventana-cuerpo { flex: none; overflow: visible; }
   .selector-ventana .accion span { display: none; }
   .acciones.fija { bottom: calc(4.2rem + env(safe-area-inset-bottom)); }
@@ -528,6 +529,11 @@ body.con-seleccion .contenedor { padding-bottom: 6rem; }
 dd.clave { font: .8rem ui-monospace, monospace; word-break: break-all; }
 h3 .enlace { font-size: .85rem; font-weight: 400; margin-left: .5rem; }
 
+@media (max-width: 1080px) {
+  .topbar { gap: .5rem 1rem; }
+  .topbar .nav-principal { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 1.1rem; }
+  .topbar .usuario { margin-left: auto; }
+}
 @media (max-width: 900px) {
   .panel-mas-filtros { grid-template-columns: 1fr 1fr; }
   .panel-mas-filtros label:first-child { grid-column: 1 / -1; }

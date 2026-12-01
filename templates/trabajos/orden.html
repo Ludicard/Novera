@@ -14,8 +14,8 @@
       </label>
       <noscript><button class="boton chico">Cambiar</button></noscript>
     </form>
-    <a class="boton" href="{% url 'trabajos:orden_editar' o.pk %}">{% include "_ico.html" with i="editar" %}Editar</a>
-    {% if rol == "administrador" %}<a class="boton" href="{% url 'facturas:nueva' %}?orden={{ o.pk }}">{% include "_ico.html" with i="factura" %}Facturar</a>{% endif %}
+    <a class="boton" href="{% url 'trabajos:orden_editar' o.pk %}">Editar</a>
+    {% if rol == "administrador" %}<a class="boton" href="{% url 'facturas:nueva' %}?orden={{ o.pk }}">Facturar</a>{% endif %}
     {% endif %}
   </div>
 </div>

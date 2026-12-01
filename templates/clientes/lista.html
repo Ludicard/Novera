@@ -12,7 +12,7 @@
   <label class="interruptor"><input type="checkbox" name="con_saldo" value="1" {% if request.GET.con_saldo %}checked{% endif %} onchange="this.form.submit()"> Solo con saldo</label>
   {% endif %}
   <label class="interruptor"><input type="checkbox" name="incompletos" value="1" {% if request.GET.incompletos %}checked{% endif %} onchange="this.form.submit()"> Solo con datos incompletos</label>
-  <button class="boton">{% include "_ico.html" with i="buscar" %}Buscar</button>
+  <button class="boton">Buscar</button>
 </form>
 <div class="tarjeta sin-relleno desplazable">
 <table class="lista facturas">

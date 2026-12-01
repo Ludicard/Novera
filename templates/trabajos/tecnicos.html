@@ -15,7 +15,7 @@
       <td class="num ocultar-movil">{{ t.informes_mes }}</td>
       <td>{% if t.is_active %}<span class="estado pagada">Habilitado</span>{% else %}<span class="estado anulada">Deshabilitado</span>{% endif %}</td>
       <td class="acciones-col nowrap">
-        <a class="boton chico" href="{% url 'trabajos:tecnico_editar' t.pk %}">{% include "_ico.html" with i="editar" %}Editar</a>
+        <a class="boton chico" href="{% url 'trabajos:tecnico_editar' t.pk %}">Editar</a>
         <form method="post" action="{% url 'trabajos:tecnico_habilitar' t.pk %}" class="en-linea"
               onsubmit="return confirm('{% if t.is_active %}¿Deshabilitar a {{ t|nombre|escapejs }}? No podrá iniciar sesión.{% else %}¿Habilitar a {{ t|nombre|escapejs }}?{% endif %}')">
           {% csrf_token %}<button class="boton chico {% if t.is_active %}texto-rojo{% endif %}">{% if t.is_active %}Deshabilitar{% else %}Habilitar{% endif %}</button>

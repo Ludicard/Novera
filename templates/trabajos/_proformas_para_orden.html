@@ -3,7 +3,6 @@
 <ul class="lista-elegir">
 {% for p in pagina %}
   <li class="opcion-proforma">
-    <span class="opcion-icono">{% include "_ico.html" with i="doc" %}</span>
     <div class="elegir-texto">
       <span><span class="numero">{{ p.numero }}</span> · {{ p.nombre_cliente }}{% if not p.cliente %} <span class="estado parcial">No registrado</span>{% endif %}</span>
       <span>{{ p.titulo }}</span>
