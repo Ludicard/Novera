@@ -81,7 +81,9 @@ def _cliente_inicial(request):
 
 
 def _guardar_proforma(request, proforma=None):
-    """Guardar = solicitar autorización al Manager. Si quien guarda es el Manager, queda autorizada."""
+    """Guardar = solicitar autorización al Manager. La que crea el Manager queda autorizada; si edita una que ya
+    existía, queda por autorizar y la autoriza después desde su ficha."""
+    autorizar = request.rol == MANAGER and proforma is None
     form = ProformaForm(request.POST or None, instance=proforma, initial=None if proforma else _cliente_inicial(request))
     lineas = LineasFormSet(request.POST or None, instance=form.instance, prefix="lineas")
     if request.method == "POST" and form.is_valid() and lineas.is_valid():
@@ -89,7 +91,7 @@ def _guardar_proforma(request, proforma=None):
             p = form.save(commit=False)
             if not p.pk:
                 p.creado_por = request.user
-            if request.rol == MANAGER:
+            if autorizar:
                 p.estado = Proforma.Estado.AUTORIZADA
                 p.autorizada_por, p.fecha_autorizacion = request.user, timezone.now()
             else:
@@ -103,8 +105,10 @@ def _guardar_proforma(request, proforma=None):
             p.save(update_fields=["titulo"])
         if registrado:
             messages.success(request, f"«{registrado}» quedó registrado como cliente.")
-        if request.rol == MANAGER:
+        if autorizar:
             messages.success(request, f"Proforma {p.numero} guardada y autorizada (${p.total:,.2f}).")
+        elif request.rol == MANAGER:
+            messages.success(request, f"Proforma {p.numero} guardada; queda por autorizar (${p.total:,.2f}).")
         else:
             messages.success(request, f"Proforma {p.numero} enviada al Manager para su autorización (${p.total:,.2f}).")
         return redirect(p)

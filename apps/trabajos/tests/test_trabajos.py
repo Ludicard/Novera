@@ -135,6 +135,27 @@ class ProformasYOrdenesTests(Base):
         r = self.client.get(reverse("trabajos:proformas"))
         self.assertContains(r, "Por autorizar")
 
+    def test_manager_edita_y_queda_por_autorizar(self):
+        for estado in ("POR_AUTORIZAR", "DEVUELTA"):
+            entrar_como(self.client, self.admin, ADMINISTRADOR)
+            Proforma.objects.all().delete()
+            p = self.crear_proforma()
+            Proforma.objects.filter(pk=p.pk).update(estado=estado)
+            entrar_como(self.client, User.objects.get_or_create(username="mana3")[0], MANAGER)
+            url = reverse("trabajos:proforma_editar", args=[p.pk])
+            r = self.client.get(url)
+            self.assertContains(r, "Al guardar quedará por autorizar")
+            self.assertNotContains(r, "Guardar y autorizar")
+            l = p.lineas.order_by("pk")
+            datos = {"cliente": self.cliente.pk, "fecha": timezone.localdate().isoformat(), "validez_dias": 15, "porcentaje_iva": "15"}
+            datos.update(lineas(*[{"id": x.pk, "proforma": p.pk, "tipo": x.tipo, "descripcion": x.descripcion, "cantidad": "8",
+                                    "unidad": x.unidad, "precio_unitario": "20"} for x in l], iniciales=l.count()))
+            self.assertRedirects(self.client.post(url, datos), p.get_absolute_url())
+            p.refresh_from_db()
+            self.assertEqual((p.estado, p.autorizada_por, p.fecha_autorizacion), ("POR_AUTORIZAR", None, None))
+            self.assertContains(self.client.get(p.get_absolute_url()), 'value="autorizar"')  # la autoriza desde su ficha
+        self.assertContains(self.client.get(reverse("trabajos:proforma_nueva")), "Guardar y autorizar")
+
     def test_ya_no_se_puede_guardar_como_borrador(self):
         url = reverse("trabajos:proforma_nueva")
         self.assertNotContains(self.client.get(url), "orrador")
