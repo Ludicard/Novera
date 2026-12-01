@@ -4,7 +4,7 @@
 <a class="volver" href="{% url 'inicio' %}">← Inicio</a>
 <div class="encabezado">
   <div><h1>Administrar equipos</h1><span class="tenue">Ascensores y equipos instalados en cada cliente</span></div>
-  <a class="boton primario" href="{% url 'clientes:equipo_nuevo' %}{% if cliente %}?cliente={{ cliente.pk }}{% endif %}">+ Nuevo equipo</a>
+  <a class="boton primario" href="{% url 'clientes:equipo_nuevo' %}{% if cliente %}?cliente={{ cliente.pk }}{% endif %}">{% include "_ico.html" with i="mas" %} Nuevo equipo</a>
 </div>
 <nav class="pestanas">
   <a class="pestana {% if ver == 'activos' %}activa{% endif %}" href="?ver=activos{% if cliente %}&cliente={{ cliente.pk }}{% endif %}"><span>En servicio</span></a>
@@ -13,7 +13,7 @@
 </nav>
 <form method="get" class="tarjeta barra-busqueda">
   <input type="hidden" name="ver" value="{{ ver }}">
-  <div class="busqueda"><span class="lupa" aria-hidden="true">⌕</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, cliente, marca, modelo o serie…"></div>
+  <div class="busqueda"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, cliente, marca, modelo o serie…"></div>
   <select name="cliente" onchange="this.form.submit()" class="selector-chico">
     <option value="">Todos los clientes</option>
     {% for c in clientes %}<option value="{{ c.pk }}" {% if cliente and c.pk == cliente.pk %}selected{% endif %}>{{ c }}</option>{% endfor %}
@@ -22,7 +22,7 @@
     <option value="">Todos los tipos</option>
     {% for v, t in tipos %}<option value="{{ v }}" {% if v == tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}
   </select>
-  <button class="boton">Buscar</button>
+  <button class="boton">{% include "_ico.html" with i="buscar" %}Buscar</button>
 </form>
 <div class="tarjeta sin-relleno desplazable">
 <table class="lista facturas">

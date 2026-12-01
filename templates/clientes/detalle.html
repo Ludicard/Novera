@@ -8,10 +8,10 @@
     <h1>{{ cliente.nombre }}{% if cliente.agente_retencion %} <span class="estado parcial">Agente de retención</span>{% endif %}</h1>
   </div>
   <div class="acciones-encabezado">
-    <a class="boton" href="{% url 'clientes:editar' cliente.pk %}">Editar</a>
-    <a class="boton" href="{% url 'trabajos:proforma_nueva' %}?cliente={{ cliente.pk }}">+ Proforma</a>
-    <a class="boton" href="{% url 'trabajos:orden_nueva' %}?cliente={{ cliente.pk }}">+ Orden de trabajo</a>
-    {% if rol == "administrador" %}<a class="boton primario" href="{% url 'facturas:nueva' %}?cliente={{ cliente.pk }}">+ Factura o recibo</a>{% endif %}
+    <a class="boton" href="{% url 'clientes:editar' cliente.pk %}">{% include "_ico.html" with i="editar" %}Editar</a>
+    <a class="boton" href="{% url 'trabajos:proforma_nueva' %}?cliente={{ cliente.pk }}">{% include "_ico.html" with i="mas" %} Proforma</a>
+    <a class="boton" href="{% url 'trabajos:orden_nueva' %}?cliente={{ cliente.pk }}">{% include "_ico.html" with i="mas" %} Orden de trabajo</a>
+    {% if rol == "administrador" %}<a class="boton primario" href="{% url 'facturas:nueva' %}?cliente={{ cliente.pk }}">{% include "_ico.html" with i="mas" %} Factura o recibo</a>{% endif %}
   </div>
 </div>
 {% with faltan=cliente.faltan_para_facturar %}{% if faltan %}
@@ -39,7 +39,7 @@
     </dl>
   </section>
   <section class="tarjeta">
-    <div class="titulo-grafico"><h2>Equipos</h2><a class="boton chico" href="{% url 'clientes:equipo_nuevo' %}?cliente={{ cliente.pk }}">+ Equipo</a></div>
+    <div class="titulo-grafico"><h2>Equipos</h2><a class="boton chico" href="{% url 'clientes:equipo_nuevo' %}?cliente={{ cliente.pk }}">{% include "_ico.html" with i="mas" %} Equipo</a></div>
     {% for e in equipos %}
     <div class="fila-simple {% if not e.activo %}tenue{% endif %}"><div><a href="{{ e.get_absolute_url }}">{{ e.nombre }}</a>{% if not e.activo %} (retirado){% endif %}
       <small class="tenue bloque">{{ e.get_tipo_display }}{% if e.marca %} · {{ e.marca }} {{ e.modelo }}{% endif %}{% if e.ubicacion %} · {{ e.ubicacion }}{% endif %}</small></div>

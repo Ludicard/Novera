@@ -2,45 +2,71 @@
 {% block title %}{{ titulo }}{% endblock %}
 {% block content %}
 <a class="volver" href="{% if orden %}{{ orden.get_absolute_url }}{% else %}{% url 'trabajos:ordenes' %}{% endif %}">← Volver</a>
-<div class="encabezado"><div><h1>{{ titulo }}</h1>{% if orden.proforma %}<span class="tenue">Desde la proforma {{ orden.proforma.numero }}</span>{% endif %}</div></div>
+<div class="encabezado"><div><h1>{{ titulo }}</h1><span class="tenue">{% if orden.proforma %}Desde la proforma {{ orden.proforma.numero }}{% elif not orden %}Elige la proforma y completa quién, cuándo y con qué se hará el trabajo{% endif %}</span></div></div>
+{% for e in form.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
 {% if not orden %}
 <section class="tarjeta">
-  <h2 id="etiqueta-proforma">Seleccionar proforma</h2>
-  <button type="button" class="selector-ventana" id="abrir-proformas" aria-haspopup="dialog" aria-labelledby="etiqueta-proforma valor-proforma">
-    <span id="valor-proforma">{% if proforma %}<strong>{{ proforma.numero }}</strong> · {{ proforma.nombre_cliente }} · {{ proforma.titulo }} · {{ proforma.total|dinero }}{% else %}Sin proforma{% endif %}</span><i aria-hidden="true">▾</i>
+  <div class="seccion-titulo"><h2 id="etiqueta-proforma">Seleccionar proforma</h2>
+    <small>{{ n_listas }} lista{{ n_listas|pluralize }} para generar su orden</small></div>
+  <button type="button" class="selector-ventana{% if proforma %} con-valor{% endif %}" id="abrir-proformas" aria-haspopup="dialog" aria-labelledby="etiqueta-proforma valor-proforma">
+    <span class="opcion-icono{% if not proforma %} neutro{% endif %}">{% include "_ico.html" with i="doc" %}</span>
+    <span class="elegir-texto" id="valor-proforma">{% if proforma %}<span><span class="numero">{{ proforma.numero }}</span> · {{ proforma.nombre_cliente }}</span><small class="tenue">{{ proforma.titulo }} · {{ proforma.total|dinero }}</small>{% else %}<strong>Sin proforma</strong><small class="tenue">La orden se llena a mano</small>{% endif %}</span>
+    <span class="accion"><span>{% if proforma %}Cambiar{% else %}Elegir proforma{% endif %}</span>{% include "_ico.html" with i="abajo" %}</span>
   </button>
-  <small class="tenue bloque">{% if proforma %}Se cargaron el cliente, el trabajo y los materiales; revísalos y completa el resto. <a href="{{ proforma.get_absolute_url }}" target="_blank" rel="noopener">Ver proforma</a>{% else %}{{ n_listas }} proforma{{ n_listas|pluralize }} lista{{ n_listas|pluralize }} para generar su orden.{% endif %}</small>
+  {% if proforma %}<p class="tenue">Se cargaron el cliente, el trabajo y los materiales; revísalos y completa el resto. <a href="{{ proforma.get_absolute_url }}" target="_blank" rel="noopener">Ver proforma</a></p>{% endif %}
 </section>
 {% endif %}
 <form method="post" class="formulario" id="form-orden">
   {% csrf_token %}
   {% if proforma %}<input type="hidden" name="proforma" value="{{ proforma.pk }}">{% endif %}
   <section class="tarjeta">
-    <h2>Trabajo</h2>
-    <div class="campos campos-doc">{% include "_campos.html" %}</div>
+    <div class="seccion-titulo"><h2>Cliente y trabajo</h2></div>
+    <div class="campos campos-doc">
+      {% include "usuarios/_campo.html" with campo=form.cliente %}
+      {% include "usuarios/_campo.html" with campo=form.titulo %}
+      {% include "usuarios/_campo.html" with campo=form.ubicacion %}
+      {% include "usuarios/_campo.html" with campo=form.equipos %}
+      {% include "usuarios/_campo.html" with campo=form.descripcion %}
+    </div>
   </section>
   <section class="tarjeta">
-    <h2>Materiales y herramientas</h2>
-    <p class="tenue">Lo que hay que llevar o comprar para la orden.</p>
+    <div class="seccion-titulo"><h2>Planificación</h2><small>Cuándo y quién</small></div>
+    <div class="campos campos-doc">
+      {% include "usuarios/_campo.html" with campo=form.fecha_inicio %}
+      {% include "usuarios/_campo.html" with campo=form.fecha_fin %}
+      {% include "usuarios/_campo.html" with campo=form.horas_estimadas %}
+      {% include "usuarios/_campo.html" with campo=form.tecnicos %}
+      {% include "usuarios/_campo.html" with campo=form.instrucciones %}
+      {% include "usuarios/_campo.html" with campo=form.notas %}
+    </div>
+  </section>
+  <section class="tarjeta">
+    <div class="seccion-titulo"><h2>Materiales y herramientas</h2><small>Lo que hay que llevar o comprar</small></div>
     {% include "trabajos/_formset.html" with fs=recursos %}
   </section>
-  <div class="acciones"><button class="boton primario">Guardar orden</button>
-    <a href="{% if orden %}{{ orden.get_absolute_url }}{% else %}{% url 'trabajos:ordenes' %}{% endif %}">Cancelar</a></div>
+  <div class="acciones fija"><button class="boton primario">{% include "_ico.html" with i="guardar" %}Guardar orden</button>
+    <a class="boton discreto" href="{% if orden %}{{ orden.get_absolute_url }}{% else %}{% url 'trabajos:ordenes' %}{% endif %}">Cancelar</a></div>
 </form>
 {% if not orden %}
 <dialog id="dlg-proformas" class="dialogo ancho" aria-labelledby="titulo-proformas">
-  <div class="dialogo-cabecera"><h2 id="titulo-proformas">Seleccionar proforma</h2>
-    <button type="button" class="boton chico" data-cerrar>Cerrar</button></div>
-  <a class="opcion-sin-proforma{% if not proforma %} elegida{% endif %}" data-elegir href="{% url 'trabajos:orden_nueva' %}">Sin proforma</a>
+  <div class="dialogo-cabecera"><div><h2 id="titulo-proformas">Seleccionar proforma</h2><p class="tenue">Se cargarán su cliente, trabajo y materiales</p></div>
+    <button type="button" class="boton icono" data-cerrar aria-label="Cerrar">{% include "_ico.html" with i="cerrar" %}</button></div>
   <form id="filtros-proformas" class="filtros-ventana" data-url="{% url 'trabajos:proformas_para_orden' %}">
-    <label class="ancho">Buscar <input type="search" name="q" placeholder="Número, cliente o trabajo…" autocomplete="off"></label>
+    <div class="busqueda ancho"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" name="q" placeholder="Buscar por número, cliente o trabajo…" aria-label="Buscar proforma" autocomplete="off"></div>
     <label>Cliente <select name="cliente"><option value="">Todos</option>{% for c in clientes_listas %}<option value="{{ c.pk }}"{% if c.pk|stringformat:"s" == cliente_filtro %} selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</select></label>
-    <label>Fecha desde <input type="date" name="desde"></label>
-    <label>Fecha hasta <input type="date" name="hasta"></label>
+    <label>Desde <input type="date" name="desde"></label>
+    <label>Hasta <input type="date" name="hasta"></label>
     <label>Ordenar por <select name="orden">{% for v, t in opciones_orden %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></label>
     <button type="reset" class="enlace">Limpiar filtros</button>
   </form>
-  <div id="resultado-proformas" aria-live="polite"></div>
+  <div class="ventana-cuerpo">
+    <div class="opcion-proforma{% if not proforma %} elegida{% endif %}">
+      <span class="opcion-icono neutro">{% include "_ico.html" with i="editar" %}</span>
+      <div class="elegir-texto"><strong>Sin proforma</strong><small class="tenue">Llenar la orden a mano</small></div>
+      <a class="boton chico" data-elegir href="{% url 'trabajos:orden_nueva' %}" aria-label="Sin proforma">Elegir</a>
+    </div>
+    <div id="resultado-proformas" aria-live="polite"></div>
+  </div>
 </dialog>
 {% endif %}
 {% endblock %}

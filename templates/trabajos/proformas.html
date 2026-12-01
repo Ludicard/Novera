@@ -6,7 +6,7 @@
   <div><h1>Proformas</h1><span class="tenue">{% if rol == "manager" %}Autoriza las proformas antes de que se envíen al cliente{% else %}Cada proforma la autoriza el Manager antes de enviarla al cliente{% endif %}</span></div>
   <div class="acciones-encabezado">
     <a class="boton" href="{% url 'trabajos:formas_pago' %}">Formas de pago</a>
-    <a class="boton primario" href="{% url 'trabajos:proforma_nueva' %}">+ Nueva proforma</a>
+    <a class="boton primario" href="{% url 'trabajos:proforma_nueva' %}">{% include "_ico.html" with i="mas" %} Nueva proforma</a>
   </div>
 </div>
 <nav class="pestanas">
@@ -16,8 +16,8 @@
 </nav>
 <form method="get" class="tarjeta barra-busqueda">
   <input type="hidden" name="estado" value="{{ estado }}">
-  <div class="busqueda"><span class="lupa" aria-hidden="true">⌕</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por número, trabajo o cliente…"></div>
-  <button class="boton">Buscar</button>
+  <div class="busqueda"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por número, trabajo o cliente…"></div>
+  <button class="boton">{% include "_ico.html" with i="buscar" %}Buscar</button>
   <label class="ordenar-por">Ordenar por
     <select name="orden" onchange="this.form.submit()">
       {% for clave, nombre in opciones_orden %}<option value="{{ clave }}"{% if clave == orden %} selected{% endif %}>{{ nombre }}</option>{% endfor %}

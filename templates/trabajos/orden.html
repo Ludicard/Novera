@@ -5,7 +5,7 @@
 <div class="encabezado">
   <div><span class="tenue">Orden de trabajo · {{ o.cliente }}</span><h1>{{ o.numero }} {% insignia o %}</h1></div>
   <div class="acciones-encabezado">
-    {% if asignado and o.estado != "TERMINADA" and o.estado != "CANCELADA" %}<a class="boton primario" href="{% url 'trabajos:informes' %}?orden={{ o.pk }}">+ Generar informe</a>{% endif %}
+    {% if asignado and o.estado != "TERMINADA" and o.estado != "CANCELADA" %}<a class="boton primario" href="{% url 'trabajos:informes' %}?orden={{ o.pk }}">{% include "_ico.html" with i="mas" %} Generar informe</a>{% endif %}
     {% if gestiona %}
     <form method="post" action="{% url 'trabajos:orden_estado' o.pk %}" class="en-linea selector-estado">
       {% csrf_token %}
@@ -14,8 +14,8 @@
       </label>
       <noscript><button class="boton chico">Cambiar</button></noscript>
     </form>
-    <a class="boton" href="{% url 'trabajos:orden_editar' o.pk %}">Editar</a>
-    {% if rol == "administrador" %}<a class="boton" href="{% url 'facturas:nueva' %}?orden={{ o.pk }}">Facturar</a>{% endif %}
+    <a class="boton" href="{% url 'trabajos:orden_editar' o.pk %}">{% include "_ico.html" with i="editar" %}Editar</a>
+    {% if rol == "administrador" %}<a class="boton" href="{% url 'facturas:nueva' %}?orden={{ o.pk }}">{% include "_ico.html" with i="factura" %}Facturar</a>{% endif %}
     {% endif %}
   </div>
 </div>

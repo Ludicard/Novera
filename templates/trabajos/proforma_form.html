@@ -38,7 +38,7 @@
     <div class="campos campos-doc">
       <div class="campo descripcion">
         <div class="con-boton">{% include "usuarios/_campo.html" with campo=form.forma_pago %}
-          <button type="button" class="boton chico" id="abrir-forma-pago">+ Agregar forma de pago</button></div>
+          <button type="button" class="boton chico" id="abrir-forma-pago">{% include "_ico.html" with i="mas" %} Agregar forma de pago</button></div>
         <small class="tenue">Las opciones se gestionan en <a href="{% url 'trabajos:formas_pago' %}" target="_blank" rel="noopener">Formas de pago</a>.</small>
       </div>
       {% include "usuarios/_campo.html" with campo=form.garantia_cantidad %}
@@ -52,9 +52,9 @@
     </div>
     <p class="tenue">La forma de pago, la garantía, el tiempo de ejecución y las condiciones salen en el PDF; las notas internas no.</p>
   </section>
-  <div class="acciones">
-    <button class="boton primario">{% if rol == "manager" %}Guardar y autorizar{% else %}Solicitar autorización{% endif %}</button>
-    <a href="{% if proforma %}{{ proforma.get_absolute_url }}{% else %}{% url 'trabajos:proformas' %}{% endif %}">Cancelar</a>
+  <div class="acciones fija">
+    <button class="boton primario">{% include "_ico.html" with i="enviar" %}{% if rol == "manager" %}Guardar y autorizar{% else %}Solicitar autorización{% endif %}</button>
+    <a class="boton discreto" href="{% if proforma %}{{ proforma.get_absolute_url }}{% else %}{% url 'trabajos:proformas' %}{% endif %}">Cancelar</a>
   </div>
 </form>
 

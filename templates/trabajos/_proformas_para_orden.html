@@ -1,13 +1,15 @@
 {% load novera %}
-<p class="tenue" role="status">{{ pagina.paginator.count }} proforma{{ pagina.paginator.count|pluralize }}</p>
+<p class="ventana-estado" role="status"><span>{{ pagina.paginator.count }} proforma{{ pagina.paginator.count|pluralize }}</span></p>
 <ul class="lista-elegir">
 {% for p in pagina %}
-  <li>
+  <li class="opcion-proforma">
+    <span class="opcion-icono">{% include "_ico.html" with i="doc" %}</span>
     <div class="elegir-texto">
-      <strong>{{ p.numero }}</strong> {{ p.titulo }}
-      <small class="tenue bloque">{{ p.nombre_cliente }}{% if not p.cliente %} (no registrado){% endif %} · {{ p.fecha|date:"d/m/Y" }} · procesada {{ p.fecha_procesada|date:"d/m/Y" }}</small>
+      <span><span class="numero">{{ p.numero }}</span> · {{ p.nombre_cliente }}{% if not p.cliente %} <span class="estado parcial">No registrado</span>{% endif %}</span>
+      <span>{{ p.titulo }}</span>
+      <small class="tenue">Fecha {{ p.fecha|date:"d/m/Y" }} · procesada {{ p.fecha_procesada|date:"d/m/Y" }}</small>
     </div>
-    <span class="nowrap">{{ p.total|dinero }}</span>
+    <span class="elegir-monto">{{ p.total|dinero }}</span>
     {% if p.cliente %}
     <a class="boton chico primario" data-elegir href="{% url 'trabajos:orden_nueva' %}?proforma={{ p.pk }}" aria-label="Elegir {{ p.numero }}">Elegir</a>
     {% else %}
@@ -17,13 +19,13 @@
     {% endif %}
   </li>
 {% empty %}
-  <li class="tenue">{% if hay %}Ninguna proforma coincide con los filtros.{% else %}No hay proformas listas. Aquí salen las que el Manager ya procesó (el cliente las aceptó) y aún no tienen orden.{% endif %}</li>
+  <li class="lista-vacia"><span class="opcion-icono">{% include "_ico.html" with i="doc" %}</span>{% if hay %}Ninguna proforma coincide con los filtros.{% else %}No hay proformas listas. Aquí salen las que el Manager ya procesó (el cliente las aceptó) y aún no tienen orden.{% endif %}</li>
 {% endfor %}
 </ul>
 {% if pagina.has_other_pages %}
 <nav class="paginacion">
-  {% if pagina.has_previous %}<button type="button" class="enlace" data-pagina="{{ pagina.previous_page_number }}">← Anterior</button>{% endif %}
+  <button type="button" class="boton chico" {% if pagina.has_previous %}data-pagina="{{ pagina.previous_page_number }}"{% else %}disabled{% endif %}>Anterior</button>
   <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
-  {% if pagina.has_next %}<button type="button" class="enlace" data-pagina="{{ pagina.next_page_number }}">Siguiente →</button>{% endif %}
+  <button type="button" class="boton chico" {% if pagina.has_next %}data-pagina="{{ pagina.next_page_number }}"{% else %}disabled{% endif %}>Siguiente</button>
 </nav>
 {% endif %}

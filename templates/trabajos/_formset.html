@@ -19,13 +19,13 @@
           {% endif %}
         {% endfor %}
         {% if importe %}<td class="num" data-importe>—</td>{% endif %}
-        <td><button type="button" class="enlace rojo" data-quitar aria-label="Quitar línea">Quitar</button></td>
+        <td><button type="button" class="boton icono quitar" data-quitar aria-label="Quitar línea" title="Quitar línea">{% include "_ico.html" with i="quitar" %}</button></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  <button type="button" class="boton chico" data-agregar>+ Añadir línea</button>
+  <button type="button" class="boton chico" data-agregar>{% include "_ico.html" with i="mas" %} Añadir línea</button>
   <template id="{{ fs.prefix }}-vacio">
     <tr data-fila data-existente="0">
       {% for h in fs.empty_form.hidden_fields %}{{ h }}{% endfor %}
@@ -33,7 +33,7 @@
         {% if campo.name == "DELETE" %}<td hidden>{{ campo }}</td>{% else %}<td class="col-{{ campo.name }}">{{ campo }}</td>{% endif %}
       {% endfor %}
       {% if importe %}<td class="num" data-importe>—</td>{% endif %}
-      <td><button type="button" class="enlace rojo" data-quitar aria-label="Quitar línea">Quitar</button></td>
+      <td><button type="button" class="boton icono quitar" data-quitar aria-label="Quitar línea" title="Quitar línea">{% include "_ico.html" with i="quitar" %}</button></td>
     </tr>
   </template>
 </div>

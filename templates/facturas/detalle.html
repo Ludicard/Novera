@@ -7,7 +7,7 @@
     <span class="tenue">{{ factura.get_tipo_display }}{% if factura.cliente %} · {{ factura.cliente }}{% endif %}</span>
     <h1>{{ factura.numero }} {% estado factura.estado %}</h1>
   </div>
-  {% if not factura.anulada %}<a class="boton" href="{% url 'facturas:editar' factura.pk %}">Editar</a>{% endif %}
+  {% if not factura.anulada %}<a class="boton" href="{% url 'facturas:editar' factura.pk %}">{% include "_ico.html" with i="editar" %}Editar</a>{% endif %}
 </div>
 
 {% if not factura.anulada and factura.total %}

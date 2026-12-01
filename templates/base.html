@@ -44,7 +44,7 @@
   </nav>
   {% else %}<span class="espaciador"></span>{% endif %}
   <div class="usuario">
-    {% if rol == "administrador" or rol == "manager" %}<a class="boton primario solo-escritorio" href="{% url 'trabajos:orden_nueva' %}">+ Orden de trabajo</a>{% elif rol == "tecnico" %}<a class="boton primario solo-escritorio" href="{% url 'trabajos:informes' %}">+ Informe</a>{% endif %}
+    {% if rol == "administrador" or rol == "manager" %}<a class="boton primario solo-escritorio" href="{% url 'trabajos:orden_nueva' %}">{% include "_ico.html" with i="mas" %} Orden de trabajo</a>{% elif rol == "tecnico" %}<a class="boton primario solo-escritorio" href="{% url 'trabajos:informes' %}">{% include "_ico.html" with i="mas" %} Informe</a>{% endif %}
     <details class="menu-usuario">
       <summary class="rol-actual {{ rol }}" aria-label="Menú de la cuenta">
         {% if rol %}<span class="rol-mini">{% include "usuarios/_icono_rol.html" with clave=rol %}</span>{% endif %}

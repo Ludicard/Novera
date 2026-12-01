@@ -17,7 +17,7 @@
     if (n !== pedido) return;  // llegó tarde: ya hay otra búsqueda más nueva
     if (html === null) zona.innerHTML = '<p class="mensaje error">No se pudieron cargar las proformas. Recarga la página e inténtalo otra vez.</p>';
     else zona.innerHTML = html;
-    if (pagina) zona.scrollTop = 0;
+    if (pagina) zona.parentNode.scrollTop = 0;
   }
 
   document.getElementById("abrir-proformas").addEventListener("click", function () {

@@ -3,7 +3,7 @@
 {% block content %}
 {% include "clientes/_pestanas_directorio.html" with seccion="clientes" %}
 <form method="get" class="tarjeta barra-busqueda">
-  <div class="busqueda"><span class="lupa" aria-hidden="true">⌕</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre o RUC…"></div>
+  <div class="busqueda"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre o RUC…"></div>
   {% if rol == "administrador" %}
   <select name="orden" class="selector-chico" onchange="this.form.submit()">
     <option value="nombre" {% if orden == "nombre" %}selected{% endif %}>Ordenar por nombre</option>
@@ -12,7 +12,7 @@
   <label class="interruptor"><input type="checkbox" name="con_saldo" value="1" {% if request.GET.con_saldo %}checked{% endif %} onchange="this.form.submit()"> Solo con saldo</label>
   {% endif %}
   <label class="interruptor"><input type="checkbox" name="incompletos" value="1" {% if request.GET.incompletos %}checked{% endif %} onchange="this.form.submit()"> Solo con datos incompletos</label>
-  <button class="boton">Buscar</button>
+  <button class="boton">{% include "_ico.html" with i="buscar" %}Buscar</button>
 </form>
 <div class="tarjeta sin-relleno desplazable">
 <table class="lista facturas">

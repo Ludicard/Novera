@@ -6,25 +6,25 @@
   <div><span class="tenue">Proforma · {{ p.fecha|date:"d/m/Y" }} · válida hasta {{ p.valida_hasta|date:"d/m/Y" }}</span><h1>{{ p.numero }} {% insignia p %}</h1></div>
   <div class="acciones-encabezado no-imprimir">
     {% if p.autorizada %}
-    <a class="boton" href="{% url 'trabajos:proforma_pdf' p.pk %}?ver=1" target="_blank" rel="noopener">Ver PDF</a>
-    <a class="boton" href="{% url 'trabajos:proforma_pdf' p.pk %}">⤓ Descargar PDF</a>
+    <a class="boton" href="{% url 'trabajos:proforma_pdf' p.pk %}?ver=1" target="_blank" rel="noopener">{% include "_ico.html" with i="ver" %}Ver PDF</a>
+    <a class="boton" href="{% url 'trabajos:proforma_pdf' p.pk %}">{% include "_ico.html" with i="descargar" %}Descargar PDF</a>
     {% endif %}
-    {% if p.editable %}<a class="boton" href="{% url 'trabajos:proforma_editar' p.pk %}">{% if p.estado == "DEVUELTA" %}Corregir{% else %}Editar{% endif %}</a>{% endif %}
+    {% if p.editable %}<a class="boton" href="{% url 'trabajos:proforma_editar' p.pk %}">{% include "_ico.html" with i="editar" %}{% if p.estado == "DEVUELTA" %}Corregir{% else %}Editar{% endif %}</a>{% endif %}
     {% if p.estado == "AUTORIZADA" or p.estado == "ENVIADA" or p.estado == "PROCESADA" %}
     <form method="post" action="{% url 'trabajos:proforma_estado' p.pk %}" class="en-linea">
       {% csrf_token %}
-      {% if p.estado == "AUTORIZADA" %}<button class="boton" name="accion" value="enviar">Marcar como enviada</button>{% endif %}
+      {% if p.estado == "AUTORIZADA" %}<button class="boton" name="accion" value="enviar">{% include "_ico.html" with i="enviar" %}Marcar como enviada</button>{% endif %}
       {% if p.estado == "ENVIADA" and rol == "manager" %}
-      <button class="boton primario" name="accion" value="procesar" onclick="return confirm('¿Procesar la proforma? Quedará lista para generar la orden de trabajo.')">⚙ Procesar</button>
+      <button class="boton primario" name="accion" value="procesar" onclick="return confirm('¿Procesar la proforma? Quedará lista para generar la orden de trabajo.')">{% include "_ico.html" with i="procesar" %}Procesar</button>
       {% endif %}
       {% if p.estado == "PROCESADA" %}
-      <button class="boton primario" name="accion" value="generar_orden">+ Generar orden de trabajo</button>
+      <button class="boton primario" name="accion" value="generar_orden">{% include "_ico.html" with i="mas" %} Generar orden de trabajo</button>
       {% endif %}
       <button class="boton texto-rojo" name="accion" value="rechazar" onclick="return confirm('¿El cliente rechazó la proforma?')">Rechazada por el cliente</button>
     </form>
     {% endif %}
     {% if p.estado == "RECHAZADA" %}<form method="post" action="{% url 'trabajos:proforma_estado' p.pk %}" class="en-linea">{% csrf_token %}<button class="boton" name="accion" value="reabrir">Reabrir</button></form>{% endif %}
-    <a class="boton" href="{% url 'trabajos:proforma_nueva' %}">+ Nueva proforma</a>
+    <a class="boton" href="{% url 'trabajos:proforma_nueva' %}">{% include "_ico.html" with i="mas" %} Nueva proforma</a>
   </div>
 </div>
 
@@ -33,14 +33,14 @@
   <section class="tarjeta autorizacion no-imprimir">
     <h2>Autorización</h2>
     <p>Revisa el detalle, los montos y las condiciones. Si está correcta, autorízala para que se pueda enviar al cliente.</p>
-    <p><a class="boton" href="{% url 'trabajos:proforma_pdf' p.pk %}?ver=1" target="_blank" rel="noopener">👁 Vista previa del PDF</a></p>
+    <p><a class="boton" href="{% url 'trabajos:proforma_pdf' p.pk %}?ver=1" target="_blank" rel="noopener">{% include "_ico.html" with i="ver" %}Vista previa del PDF</a></p>
     <form method="post" action="{% url 'trabajos:proforma_estado' p.pk %}">
       {% csrf_token %}
       <label class="bloque">Observaciones <small class="tenue">(obligatorias si la devuelves)</small>
         <textarea name="observacion" rows="2" placeholder="Ej.: revisar el precio de la mano de obra…"></textarea></label>
       <div class="acciones">
-        <button class="boton primario" name="accion" value="autorizar">✓ Autorizar</button>
-        <button class="boton texto-rojo" name="accion" value="devolver">Devolver para corregir</button>
+        <button class="boton primario" name="accion" value="autorizar">{% include "_ico.html" with i="ok" %}Autorizar</button>
+        <button class="boton texto-rojo" name="accion" value="devolver">{% include "_ico.html" with i="volver" %}Devolver para corregir</button>
       </div>
     </form>
   </section>
@@ -61,7 +61,7 @@
     <form method="post" action="{% url 'trabajos:proforma_estado' p.pk %}" class="formulario">
       {% csrf_token %}
       <label class="bloque">¿Qué hay que corregir? <textarea name="observacion" rows="2" required></textarea></label>
-      <div class="acciones"><button class="boton texto-rojo" name="accion" value="devolver">Devolver para corregir</button></div>
+      <div class="acciones"><button class="boton texto-rojo" name="accion" value="devolver">{% include "_ico.html" with i="volver" %}Devolver para corregir</button></div>
     </form>
   </details>
   {% endif %}
@@ -80,7 +80,7 @@
     </dl>
     {% if not p.cliente %}
     <form method="post" action="{% url 'trabajos:proforma_registrar_cliente' p.pk %}" class="no-imprimir">{% csrf_token %}
-      <button class="boton chico">+ Registrar cliente</button>
+      <button class="boton chico">{% include "_ico.html" with i="mas" %} Registrar cliente</button>
       <small class="tenue bloque">Necesario para generar la orden de trabajo.</small></form>
     {% endif %}
   </section>
