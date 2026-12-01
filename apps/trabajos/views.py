@@ -8,9 +8,12 @@ from django.db.models import Count, Q
 from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
+from apps.clientes.models import Cliente
 from apps.usuarios.permisos import requiere_rol
 from apps.usuarios.roles import ADMINISTRADOR, MANAGER, ROLES, TECNICO
 
@@ -213,6 +216,8 @@ def proforma_registrar_cliente(request, pk):
         cliente = p.registrar_cliente()
         p.save(update_fields=["cliente", "cliente_nombre", "actualizado"])
     messages.success(request, f"«{cliente}» quedó registrado como cliente. Completa sus datos cuando los tengas.")
+    if request.POST.get("seguir") == "orden" and p.lista_para_orden:  # desde la ventana de Nueva orden
+        return redirect(f"{reverse('trabajos:orden_nueva')}?proforma={p.pk}")
     return redirect(p)
 
 
@@ -306,30 +311,109 @@ def _proformas_listas():
     return Proforma.objects.filter(estado=Proforma.Estado.PROCESADA, orden__isnull=True).select_related("cliente").order_by("fecha_procesada")
 
 
-def _guardar_orden(request, orden=None):
-    form = OrdenForm(request.POST or None, instance=orden, initial=None if orden else _cliente_inicial(request))
-    recursos = RecursosFormSet(request.POST or None, instance=form.instance, prefix="recursos")
+ORDEN_LISTAS = {
+    "": ("Más antiguas", ["fecha_procesada", "pk"]),
+    "-procesada": ("Más recientes", ["-fecha_procesada", "-pk"]),
+    "-numero": ("Número descendente", ["-numero"]),
+    "cliente": ("Cliente (A-Z)", [Coalesce("cliente__nombre", "cliente_nombre"), "-numero"]),
+}
+
+
+def _fecha(texto):
+    try:
+        return parse_date(texto or "")
+    except ValueError:
+        return None
+
+
+@requiere_rol(*GESTION)
+def proformas_para_orden(request):
+    """Contenido de la ventana «Seleccionar proforma» de Nueva orden (fragmento HTML, con filtros y páginas)."""
+    qs = _proformas_listas()
+    hay = qs.exists()
+    q = request.GET.get("q", "").replace("\x00", "").strip()
+    if q:
+        qs = qs.filter(Q(numero__icontains=q) | Q(titulo__icontains=q) | Q(cliente__nombre__icontains=q)
+                       | Q(cliente_nombre__icontains=q) | Q(lineas__descripcion__icontains=q)).distinct()
+    cliente = request.GET.get("cliente", "")
+    if cliente.isdecimal():
+        qs = qs.filter(cliente=int(cliente))
+    desde, hasta = _fecha(request.GET.get("desde")), _fecha(request.GET.get("hasta"))
+    if desde:
+        qs = qs.filter(fecha__gte=desde)
+    if hasta:
+        qs = qs.filter(fecha__lte=hasta)
+    orden = request.GET.get("orden", "")
+    # El orden va sobre una subconsulta: PostgreSQL no admite DISTINCT con expresiones de orden ajenas a las columnas.
+    qs = Proforma.objects.filter(pk__in=qs.order_by().values("pk")).order_by(*ORDEN_LISTAS.get(orden, ORDEN_LISTAS[""])[1])
+    pagina = Paginator(qs.select_related("cliente").prefetch_related("lineas"), 15).get_page(request.GET.get("page"))
+    return render(request, "trabajos/_proformas_para_orden.html", {"pagina": pagina, "hay": hay})
+
+
+def _guardar_orden(request, orden=None, proforma=None):
+    inicial = (proforma.datos_para_orden() if proforma else _cliente_inicial(request)) if not orden else None
+    form = OrdenForm(request.POST or None, instance=orden, initial=inicial, proforma=proforma)
+    materiales = proforma.materiales_para_orden() if proforma and request.method != "POST" else []
+    recursos = RecursosFormSet(request.POST or None, instance=form.instance, prefix="recursos", initial=materiales or None)
+    if materiales:
+        recursos.extra = len(materiales)
     if request.method == "POST" and form.is_valid() and recursos.is_valid():
         with transaction.atomic():
-            o = form.save(commit=False)
-            if not o.pk:
-                o.creado_por = request.user
-            o.save()
-            form.save_m2m()
-            recursos.instance = o
-            recursos.save()
-        messages.success(request, f"Orden {o.numero} guardada.")
-        return redirect(o)
-    titulo = f"Editar {orden.numero}" if orden else "Nueva orden de trabajo"
-    return render(request, "trabajos/orden_form.html", {
-        "form": form, "recursos": recursos, "titulo": titulo, "orden": orden,
-        "proformas_listas": _proformas_listas() if not orden else None,
-    })
+            libre = True
+            if proforma:  # bloqueada: dos personas no pueden generar a la vez la orden de la misma proforma
+                proforma = Proforma.objects.select_for_update().get(pk=proforma.pk)
+                libre = proforma.lista_para_orden
+            if libre:
+                o = form.save(commit=False)
+                if not o.pk:
+                    o.creado_por = request.user
+                if proforma:
+                    o.proforma = proforma
+                o.save()
+                form.save_m2m()
+                recursos.instance = o
+                recursos.save()
+                if proforma:
+                    proforma.estado = Proforma.Estado.APROBADA
+                    proforma.save(update_fields=["estado", "actualizado"])
+        if libre:
+            messages.success(request, f"Orden {o.numero} guardada" + (f" a partir de {proforma.numero}." if proforma else "."))
+            return redirect(o)
+        form.add_error(None, f"La proforma {proforma.numero} ya no está disponible: otra persona generó su orden o cambió su estado.")
+    contexto = {
+        "form": form, "recursos": recursos, "orden": orden, "proforma": proforma,
+        "titulo": f"Editar {orden.numero}" if orden else "Nueva orden de trabajo",
+    }
+    if not orden:
+        listas = _proformas_listas()
+        contexto.update({
+            "n_listas": listas.count(),
+            "clientes_listas": Cliente.objects.filter(pk__in=listas.order_by().values("cliente")).order_by("nombre"),
+            "cliente_filtro": request.GET.get("cliente", ""),
+            "opciones_orden": [(k, t) for k, (t, _) in ORDEN_LISTAS.items()],
+        })
+    return render(request, "trabajos/orden_form.html", contexto)
 
 
 @requiere_rol(*GESTION)
 def orden_nueva(request):
-    return _guardar_orden(request)
+    """Sin proforma, o cargada de una (?proforma=<id>): al guardar, la orden queda enlazada a ella."""
+    elegida = (request.POST if request.method == "POST" else request.GET).get("proforma", "")
+    if not elegida:
+        return _guardar_orden(request)
+    proforma = Proforma.objects.filter(pk=int(elegida)).first() if elegida.isdecimal() and len(elegida) < 19 else None
+    if proforma is None:
+        raise Http404
+    if hasattr(proforma, "orden"):
+        messages.info(request, f"La proforma {proforma.numero} ya tiene la orden {proforma.orden.numero}.")
+        return redirect(proforma.orden)
+    if not proforma.lista_para_orden:
+        messages.error(request, f"La proforma {proforma.numero} aún no está procesada: no se puede cargar en una orden.")
+        return redirect(proforma)
+    if not proforma.cliente:
+        messages.error(request, f"«{proforma.cliente_nombre}» no está registrado. Regístralo como cliente para crear la orden.")
+        return redirect(proforma)
+    return _guardar_orden(request, proforma=proforma)
 
 
 @requiere_rol(*GESTION)

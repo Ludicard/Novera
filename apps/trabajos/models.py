@@ -229,6 +229,24 @@ class Proforma(DeEmpresa, Auditoria):
         """Procesada por el Manager y todavía sin orden de trabajo."""
         return self.estado == self.Estado.PROCESADA and not hasattr(self, "orden")
 
+    def datos_para_orden(self):
+        """Lo que la orden de trabajo toma de la proforma: cliente, trabajo, lugar y detalle (con la mano de obra)."""
+        servicios = [
+            f"- {l.descripcion} ({l.cantidad.normalize():f} {l.unidad})".replace(" )", ")")
+            for l in self.lineas.filter(tipo=LineaProforma.Tipo.SERVICIO)
+        ]
+        partes = [self.descripcion.strip(), "Trabajos cotizados:\n" + "\n".join(servicios) if servicios else ""]
+        return {
+            "cliente": self.cliente, "titulo": self.titulo, "ubicacion": self.cliente.direccion if self.cliente else "",
+            "descripcion": "\n\n".join(x for x in partes if x),
+        }
+
+    def materiales_para_orden(self):
+        return [
+            {"tipo": Recurso.Tipo.MATERIAL, "descripcion": l.descripcion, "cantidad": l.cantidad, "unidad": l.unidad}
+            for l in self.lineas.filter(tipo=LineaProforma.Tipo.MATERIAL)
+        ]
+
     def resumen_desde_lineas(self):
         """El «trabajo a realizar» ya no se escribe aparte: se toma de la primera línea del detalle."""
         primera = self.lineas.order_by("pk").first()
@@ -322,15 +340,12 @@ class OrdenTrabajo(DeEmpresa, Auditoria):
 
     @classmethod
     def desde_proforma(cls, proforma, usuario=None):
-        """Genera la orden de una proforma aprobada (copia cliente, trabajo y los materiales cotizados)."""
+        """Genera la orden de una proforma procesada (copia cliente, trabajo, mano de obra y materiales cotizados)."""
         orden = cls.objects.create(
-            empresa=proforma.empresa, cliente=proforma.cliente, proforma=proforma, titulo=proforma.titulo, descripcion=proforma.descripcion,
-            ubicacion=proforma.cliente.direccion, creado_por=usuario,
+            empresa=proforma.empresa, proforma=proforma, creado_por=usuario, **proforma.datos_para_orden(),
         )
-        for linea in proforma.lineas.filter(tipo=LineaProforma.Tipo.MATERIAL):
-            orden.recursos.create(
-                tipo=Recurso.Tipo.MATERIAL, descripcion=linea.descripcion, cantidad=linea.cantidad, unidad=linea.unidad,
-            )
+        for material in proforma.materiales_para_orden():
+            orden.recursos.create(**material)
         return orden
 
 

@@ -9,8 +9,13 @@
 
     function quitar(fila) {
       var borrar = fila.querySelector('input[name$="-DELETE"]');
-      if (borrar && fila.dataset.existente === "1") { borrar.checked = true; fila.hidden = true; }
-      else fila.remove(); // fila nueva aún no guardada: se descarta (el contador no se toca: Django ignora vacías)
+      // También las filas nuevas se marcan DELETE y se ocultan: si desaparecieran, Django las leería como filas
+      // a medio llenar (por los valores por defecto) y no dejaría guardar.
+      borrar.checked = true;
+      fila.hidden = true;
+      if (fila.dataset.existente !== "1") {
+        fila.querySelectorAll("input, select, textarea").forEach(function (c) { if (c !== borrar) c.disabled = true; });
+      }
       recalcular();
     }
     bloque.addEventListener("click", function (e) {

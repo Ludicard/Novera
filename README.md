@@ -65,6 +65,8 @@ Tras iniciar sesión y elegir rol, la pantalla de inicio muestra un menú de mos
     `media/configuracion/empresa-<id>/` (volumen del servidor, sin URL pública: se entrega solo con sesión). El logo se valida
     (PNG/JPG reales, ≤ 2 MB), se re-codifica a PNG limpio y se reduce a 1200 px. Se registra quién hizo el último cambio.
   - Si falta la razón social, el PDF usa el nombre de la empresa.
+- **Nueva orden de trabajo:** lo primero es «Seleccionar proforma», una ventana con filtros que lista las proformas procesadas
+  sin orden. Al elegir una se cargan cliente, trabajo, mano de obra y materiales; también puede crearse «Sin proforma».
 - **Orden de trabajo** (`OT-00001`): cliente, **equipos** del cliente, técnicos asignados con sus instrucciones,
   lugar, horas estimadas, inicio y fin, materiales y herramientas. Estados: pendiente, en curso, terminada, cancelada.
 - **Informe** del técnico: trabajo realizado, horas, materiales usados, observaciones; puede marcar la orden como

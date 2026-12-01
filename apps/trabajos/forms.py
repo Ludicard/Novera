@@ -179,8 +179,11 @@ class OrdenForm(ClientesActivosMixin, forms.ModelForm):
             "descripcion": forms.Textarea(attrs={"rows": 3}), "notas": forms.Textarea(attrs={"rows": 2}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, proforma=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if proforma:  # la orden se carga de una proforma: el cliente es el de la proforma y no se cambia
+            self.fields["cliente"].queryset = Cliente.objects.filter(pk=proforma.cliente_id)
+            self.fields["cliente"].disabled = True
         # Técnicos activos, más los ya asignados a esta orden aunque hoy estén deshabilitados
         asignados = list(self.instance.tecnicos.values_list("pk", flat=True)) if self.instance.pk else []
         self.fields["tecnicos"].queryset = (

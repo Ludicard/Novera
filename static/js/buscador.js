@@ -37,6 +37,7 @@
     select.tabIndex = -1;
     var label = document.querySelector('label[for="' + select.id + '"]');
     if (label) { label.htmlFor = ""; label.addEventListener("click", function () { input.focus(); }); }
+    input.disabled = select.disabled;
     var activo = -1, visibles = [];
 
     function textoSeleccionado() {

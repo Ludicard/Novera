@@ -87,7 +87,7 @@ class ProformasYOrdenesTests(Base):
         p.refresh_from_db()
         self.assertEqual((p.estado, p.procesada_por.username), ("PROCESADA", "mana"))
         # Aparece en «Nueva orden de trabajo» y se genera desde ahí (o desde la proforma)
-        self.assertEqual(list(self.client.get(reverse("trabajos:orden_nueva")).context["proformas_listas"]), [p])
+        self.assertContains(self.client.get(reverse("trabajos:proformas_para_orden")), p.numero)
         r = self.client.post(reverse("trabajos:proforma_estado", args=[p.pk]), {"accion": "generar_orden"})
         orden = OrdenTrabajo.objects.get()
         self.assertRedirects(r, reverse("trabajos:orden_editar", args=[orden.pk]))
@@ -95,7 +95,7 @@ class ProformasYOrdenesTests(Base):
         self.assertEqual(p.estado, "APROBADA")
         self.client.post(reverse("trabajos:proforma_estado", args=[p.pk]), {"accion": "generar_orden"})
         self.assertEqual(OrdenTrabajo.objects.count(), 1)  # no se duplica
-        self.assertEqual(list(self.client.get(reverse("trabajos:orden_nueva")).context["proformas_listas"]), [])
+        self.assertNotContains(self.client.get(reverse("trabajos:proformas_para_orden")), p.numero)
         self.assertEqual((orden.numero, orden.proforma, orden.ubicacion), ("OT-00001", p, "Av. Siempre Viva 123"))
         self.assertEqual(list(orden.recursos.values_list("descripcion", flat=True)), ["Cable de acero 10 mm"])
 
@@ -188,7 +188,7 @@ class ProformasYOrdenesTests(Base):
         estado = reverse("trabajos:proforma_estado", args=[p.pk])
         self.client.post(estado, {"accion": "enviar"})
         self.autorizar_como_manager(p, "procesar")
-        self.assertContains(self.client.get(reverse("trabajos:orden_nueva")), "Pepito")
+        self.assertContains(self.client.get(reverse("trabajos:proformas_para_orden")), "Registrar cliente y elegir")
         self.client.post(estado, {"accion": "generar_orden"})  # sin registrar no hay orden
         self.assertFalse(OrdenTrabajo.objects.exists())
         self.client.post(reverse("trabajos:proforma_registrar_cliente", args=[p.pk]))
@@ -238,6 +238,78 @@ class ProformasYOrdenesTests(Base):
         self.assertEqual(list(orden.equipos.all()), [equipo])
         self.assertEqual(orden.recursos.get().tipo, Recurso.Tipo.HERRAMIENTA)
         self.assertContains(self.client.get(equipo.get_absolute_url()), orden.numero)  # historial del equipo
+
+    def procesada(self, nombre="Edificio Central", **extra):
+        cliente = Cliente.objects.get_or_create(nombre=nombre)[0]
+        datos = {"cliente": cliente, "titulo": "Cambio de cables", "estado": Proforma.Estado.PROCESADA,
+                 "fecha_procesada": timezone.now(), "descripcion": "Coordinar con conserjería", **extra}
+        p = Proforma.objects.create(**datos)
+        p.lineas.create(descripcion="Desmontar cabina", cantidad=8, unidad="h", precio_unitario=25)
+        p.lineas.create(descripcion="Cable de acero", cantidad=30, unidad="m", precio_unitario=4, tipo="MATERIAL")
+        return p
+
+    def test_orden_cargada_de_una_proforma(self):
+        p = self.procesada()
+        url = reverse("trabajos:orden_nueva")
+        self.assertContains(self.client.get(url), "Sin proforma")
+        r = self.client.get(url, {"proforma": p.pk})
+        form = r.context["form"]
+        self.assertTrue(form.fields["cliente"].disabled)
+        self.assertEqual((form.initial["titulo"], form.initial["ubicacion"]), ("Cambio de cables", "Av. Siempre Viva 123"))
+        self.assertEqual(form.initial["descripcion"], "Coordinar con conserjería\n\nTrabajos cotizados:\n- Desmontar cabina (8 h)")
+        self.assertEqual([f.initial["descripcion"] for f in r.context["recursos"].forms], ["Cable de acero"])
+        self.assertFalse(OrdenTrabajo.objects.exists())  # cargar no crea nada
+        # Se guarda con el cliente de la proforma aunque se envíe otro, y la línea quitada (DELETE) no impide guardar
+        otro = Cliente.objects.create(nombre="Torre Norte")
+        d = datos_orden(otro, titulo="Cambio de cables", proforma=p.pk)
+        d.update(lineas({"DELETE": "on"}, {"tipo": "MATERIAL", "descripcion": "Polea", "cantidad": "2", "unidad": "u"}, prefijo="recursos"))
+        r = self.client.post(url, d)
+        o, p = OrdenTrabajo.objects.get(), Proforma.objects.get(pk=p.pk)
+        self.assertRedirects(r, o.get_absolute_url())
+        self.assertEqual((o.cliente, o.proforma, p.estado), (self.cliente, p, "APROBADA"))
+        self.assertEqual(list(o.recursos.values_list("descripcion", flat=True)), ["Polea"])
+        # La misma proforma no da una segunda orden
+        self.assertRedirects(self.client.post(url, d), o.get_absolute_url())
+        self.assertEqual(OrdenTrabajo.objects.count(), 1)
+
+    def test_orden_no_se_carga_de_una_proforma_no_disponible(self):
+        url = reverse("trabajos:orden_nueva")
+        p = self.procesada(estado=Proforma.Estado.AUTORIZADA)
+        self.assertRedirects(self.client.get(url, {"proforma": p.pk}), p.get_absolute_url())
+        self.assertRedirects(self.client.post(url, datos_orden(self.cliente, proforma=p.pk)), p.get_absolute_url())
+        for malo in ("999999", "abc", "²"):
+            self.assertEqual(self.client.get(url, {"proforma": malo}).status_code, 404)
+        self.assertFalse(OrdenTrabajo.objects.exists())
+
+    def test_ventana_de_proformas_con_filtros(self):
+        hoy = timezone.localdate()
+        a = self.procesada()
+        b = self.procesada("Torre Norte", titulo="Motor", fecha=hoy - timedelta(days=40))
+        self.procesada(estado=Proforma.Estado.AUTORIZADA)
+        url = reverse("trabajos:proformas_para_orden")
+        ver = lambda **f: {p.pk for p in self.client.get(url, f).context["pagina"]}
+        self.assertEqual(ver(), {a.pk, b.pk})
+        self.assertEqual(ver(q="motor"), {b.pk})
+        self.assertEqual(ver(q="desmontar"), {a.pk, b.pk})  # también busca en el detalle, sin repetir
+        self.assertEqual(ver(q=b.numero), {b.pk})
+        self.assertEqual(ver(cliente=a.cliente_id), {a.pk})
+        self.assertEqual(ver(desde=hoy.isoformat()), {a.pk})
+        self.assertEqual(ver(hasta=(hoy - timedelta(days=30)).isoformat()), {b.pk})
+        self.assertEqual(ver(desde="2026-13-99", cliente="²", orden="nada"), {a.pk, b.pk})
+        for orden in ("", "-procesada", "-numero", "cliente"):
+            self.assertEqual(ver(orden=orden, q="desmontar"), {a.pk, b.pk})
+        self.assertContains(self.client.get(url, {"q": "zzz"}), "Ninguna proforma coincide")
+        for i in range(15):
+            self.procesada()
+        self.assertContains(self.client.get(url), "Página 1 de 2")
+        entrar_como(self.client, self.tec, TECNICO)
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_registrar_cliente_desde_la_ventana_y_seguir_con_la_orden(self):
+        p = self.procesada(cliente=None, cliente_nombre="Pepito")
+        self.assertRedirects(self.client.get(reverse("trabajos:orden_nueva"), {"proforma": p.pk}), p.get_absolute_url())
+        r = self.client.post(reverse("trabajos:proforma_registrar_cliente", args=[p.pk]), {"seguir": "orden"})
+        self.assertRedirects(r, f"{reverse('trabajos:orden_nueva')}?proforma={p.pk}")
 
     def test_editar_orden_existente_con_tecnicos_y_equipos(self):
         equipo = Equipo.objects.create(cliente=self.cliente, nombre="Ascensor 1")

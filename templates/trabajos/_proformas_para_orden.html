@@ -1,0 +1,29 @@
+{% load novera %}
+<p class="tenue" role="status">{{ pagina.paginator.count }} proforma{{ pagina.paginator.count|pluralize }}</p>
+<ul class="lista-elegir">
+{% for p in pagina %}
+  <li>
+    <div class="elegir-texto">
+      <strong>{{ p.numero }}</strong> {{ p.titulo }}
+      <small class="tenue bloque">{{ p.nombre_cliente }}{% if not p.cliente %} (no registrado){% endif %} · {{ p.fecha|date:"d/m/Y" }} · procesada {{ p.fecha_procesada|date:"d/m/Y" }}</small>
+    </div>
+    <span class="nowrap">{{ p.total|dinero }}</span>
+    {% if p.cliente %}
+    <a class="boton chico primario" data-elegir href="{% url 'trabajos:orden_nueva' %}?proforma={{ p.pk }}" aria-label="Elegir {{ p.numero }}">Elegir</a>
+    {% else %}
+    <form method="post" action="{% url 'trabajos:proforma_registrar_cliente' p.pk %}" class="en-linea">{% csrf_token %}
+      <input type="hidden" name="seguir" value="orden">
+      <button class="boton chico" data-elegir>Registrar cliente y elegir</button></form>
+    {% endif %}
+  </li>
+{% empty %}
+  <li class="tenue">{% if hay %}Ninguna proforma coincide con los filtros.{% else %}No hay proformas listas. Aquí salen las que el Manager ya procesó (el cliente las aceptó) y aún no tienen orden.{% endif %}</li>
+{% endfor %}
+</ul>
+{% if pagina.has_other_pages %}
+<nav class="paginacion">
+  {% if pagina.has_previous %}<button type="button" class="enlace" data-pagina="{{ pagina.previous_page_number }}">← Anterior</button>{% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<button type="button" class="enlace" data-pagina="{{ pagina.next_page_number }}">Siguiente →</button>{% endif %}
+</nav>
+{% endif %}

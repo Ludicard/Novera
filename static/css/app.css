@@ -108,6 +108,7 @@ a.accion-grande:hover { border-color: var(--primario); box-shadow: 0 4px 14px rg
 .combobox-oculto { position: absolute !important; opacity: 0; pointer-events: none; height: 1px; width: 1px; overflow: hidden; }
 .combobox-texto { padding-right: 2rem; background-image: linear-gradient(45deg, transparent 50%, var(--tenue) 50%), linear-gradient(135deg, var(--tenue) 50%, transparent 50%);
   background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.combobox-texto:disabled { background-color: var(--fondo); background-image: none; color: var(--tenue); }
 .combobox-lista { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px); max-height: 280px; overflow-y: auto; margin: 0; padding: .3rem;
   list-style: none; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; box-shadow: 0 12px 28px rgba(16,24,40,.16); }
 .combobox-lista li { padding: .5rem .65rem; border-radius: 7px; cursor: pointer; }
@@ -435,6 +436,24 @@ body.con-seleccion .contenedor { padding-bottom: 6rem; }
 .campos-dialogo label { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; font-size: .88rem; }
 .campos-dialogo label.ancho { grid-column: 1 / -1; }
 .dialogo .acciones { justify-content: flex-end; }
+.dialogo.ancho { width: min(820px, calc(100% - 2rem)); max-height: min(760px, calc(100dvh - 2rem)); }
+.dialogo.ancho[open] { display: flex; flex-direction: column; gap: .8rem; }
+.dialogo-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.selector-ventana { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem; text-align: left; font: inherit; color: var(--texto); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: .65rem .8rem; margin-bottom: .4rem; cursor: pointer; }
+.selector-ventana:hover { border-color: var(--primario); }
+.selector-ventana span { overflow: hidden; text-overflow: ellipsis; }
+.selector-ventana i { font-style: normal; color: var(--tenue); }
+.opcion-sin-proforma { display: block; padding: .6rem .8rem; border: 1px solid var(--borde); border-radius: 8px; text-decoration: none; font-weight: 600; }
+.opcion-sin-proforma:hover, .opcion-sin-proforma.elegida { background: var(--primario-claro); }
+.filtros-ventana { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem .8rem; align-items: end; }
+.filtros-ventana label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; font-size: .85rem; min-width: 0; }
+.filtros-ventana .ancho { grid-column: 1 / -1; }
+.filtros-ventana .enlace { justify-self: start; }
+#resultado-proformas { overflow-y: auto; min-height: 8rem; flex: 1 1 auto; }
+.lista-elegir { list-style: none; margin: 0; padding: 0; }
+.lista-elegir li { display: flex; align-items: center; gap: .8rem; padding: .6rem 0; border-bottom: 1px solid var(--borde); }
+.elegir-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .filtros-ventana { grid-template-columns: 1fr 1fr; } .lista-elegir li { flex-wrap: wrap; } .elegir-texto { flex-basis: 100%; } .dialogo.ancho { overflow-y: auto; } #resultado-proformas { overflow: visible; flex: none; } }
 .opciones-fecha { border: 0; padding: 0; margin: 1rem 0 0; display: flex; flex-direction: column; gap: .55rem; }
 .opciones-fecha legend { font-weight: 600; font-size: .88rem; margin-bottom: .4rem; padding: 0; }
 .opciones-fecha label { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .92rem; }
