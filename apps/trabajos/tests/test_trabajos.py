@@ -153,6 +153,21 @@ class ProformasYOrdenesTests(Base):
         p.refresh_from_db()
         self.assertEqual(p.estado, "PROCESADA")
 
+    def test_al_autorizar_vuelve_a_la_lista_de_proformas(self):
+        p = self.crear_proforma()
+        otra = Proforma.objects.create(cliente=self.cliente)  # aunque quede otra pendiente, vuelve a la lista
+        self.assertEqual(otra.estado, "POR_AUTORIZAR")
+        r = self.autorizar_como_manager(p)
+        self.assertRedirects(r, reverse("trabajos:proformas"))
+        # La que crea el Manager queda autorizada y también vuelve a la lista
+        Proforma.objects.all().delete()
+        entrar_como(self.client, User.objects.get(username="mana"), MANAGER)
+        datos = {"cliente": self.cliente.pk, "fecha": timezone.localdate().isoformat(), "validez_dias": 15, "porcentaje_iva": "15"}
+        datos.update(lineas({"tipo": "SERVICIO", "descripcion": "Mantenimiento", "cantidad": "1", "unidad": "u", "precio_unitario": "50"}))
+        r = self.client.post(reverse("trabajos:proforma_nueva"), datos)
+        self.assertRedirects(r, reverse("trabajos:proformas"))
+        self.assertEqual(Proforma.objects.get().estado, "AUTORIZADA")
+
     def test_manager_crea_y_queda_autorizada(self):
         entrar_como(self.client, User.objects.create_user("mana2", password=CLAVE), MANAGER)
         p = self.crear_proforma()

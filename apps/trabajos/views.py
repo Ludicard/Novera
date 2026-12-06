@@ -107,6 +107,7 @@ def _guardar_proforma(request, proforma=None):
             messages.success(request, f"«{registrado}» quedó registrado como cliente.")
         if autorizar:
             messages.success(request, f"Proforma {p.numero} guardada y autorizada (${p.total:,.2f}).")
+            return redirect("trabajos:proformas")
         elif request.rol == MANAGER:
             messages.success(request, f"Proforma {p.numero} guardada; queda por autorizar (${p.total:,.2f}).")
         else:
@@ -204,7 +205,9 @@ def proforma_estado(request, pk):
     messages.success(request, textos[accion])
     if accion == "desautorizar":
         return redirect("trabajos:proforma_editar", pk=p.pk)
-    if accion in ("autorizar", "devolver"):
+    if accion == "autorizar":
+        return redirect("trabajos:proformas")
+    if accion == "devolver":
         siguiente = Proforma.objects.filter(estado=E.POR_AUTORIZAR).order_by("creado").first()
         if siguiente:  # el Manager sigue con la próxima pendiente
             return redirect(siguiente)
