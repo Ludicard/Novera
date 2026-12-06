@@ -129,7 +129,7 @@ def proforma_nueva(request):
 def proforma_editar(request, pk):
     proforma = get_object_or_404(Proforma, pk=pk)
     if not proforma.editable:
-        messages.error(request, "Una proforma autorizada ya no se puede editar. Si hay que cambiarla, el Manager debe devolverla para corregir.")
+        messages.error(request, "Una proforma autorizada ya no se puede editar. Si hay que cambiarla, el Manager debe desautorizarla o devolverla para corregir.")
         return redirect(proforma)
     return _guardar_proforma(request, proforma)
 
@@ -143,7 +143,7 @@ def proforma(request, pk):
 @requiere_rol(*GESTION)
 @require_POST
 def proforma_estado(request, pk):
-    """Autorizar, devolver y procesar (Manager); enviar, generar la orden de trabajo y rechazada por el cliente."""
+    """Autorizar, desautorizar, devolver y procesar (Manager); enviar, generar la orden de trabajo y rechazada por el cliente."""
     p = get_object_or_404(Proforma, pk=pk)
     accion = request.POST.get("accion")
     observacion = request.POST.get("observacion", "").strip()
@@ -151,14 +151,15 @@ def proforma_estado(request, pk):
     transiciones = {
         "autorizar": ({E.POR_AUTORIZAR, E.DEVUELTA}, E.AUTORIZADA),
         "devolver": ({E.POR_AUTORIZAR, E.AUTORIZADA, E.ENVIADA}, E.DEVUELTA),
+        "desautorizar": ({E.AUTORIZADA, E.ENVIADA}, E.POR_AUTORIZAR),
         "enviar": ({E.AUTORIZADA}, E.ENVIADA),
         "procesar": ({E.ENVIADA}, E.PROCESADA),
         "generar_orden": ({E.PROCESADA}, E.APROBADA),
         "rechazar": ({E.AUTORIZADA, E.ENVIADA, E.PROCESADA}, E.RECHAZADA),
         "reabrir": ({E.RECHAZADA}, E.POR_AUTORIZAR),
     }
-    if accion in ("autorizar", "devolver", "procesar") and request.rol != MANAGER:
-        messages.error(request, "Solo el Manager puede autorizar, devolver o procesar proformas.")
+    if accion in ("autorizar", "desautorizar", "devolver", "procesar") and request.rol != MANAGER:
+        messages.error(request, "Solo el Manager puede autorizar, desautorizar, devolver o procesar proformas.")
         return redirect(p)
     if accion == "generar_orden" and getattr(p, "orden", None):
         messages.info(request, f"Esta proforma ya tiene la orden {p.orden.numero}.")
@@ -175,7 +176,7 @@ def proforma_estado(request, pk):
     with transaction.atomic():
         p.estado = transiciones[accion][1]
         campos = ["estado", "actualizado"]
-        if accion in ("autorizar", "devolver"):
+        if accion in ("autorizar", "devolver", "desautorizar"):
             p.autorizada_por = request.user if accion == "autorizar" else None
             p.fecha_autorizacion = timezone.now() if accion == "autorizar" else None
             p.observacion_autorizacion = observacion
@@ -194,12 +195,15 @@ def proforma_estado(request, pk):
     textos = {
         "autorizar": f"Proforma {p.numero} autorizada: ya se puede enviar al cliente.",
         "devolver": f"Proforma {p.numero} devuelta para corregir.",
+        "desautorizar": f"Proforma {p.numero} desautorizada: ya se puede editar. Al guardar quedará por autorizar.",
         "enviar": f"Proforma {p.numero} marcada como enviada al cliente.",
         "procesar": f"Proforma {p.numero} procesada: ya se puede generar la orden de trabajo.",
         "rechazar": f"Proforma {p.numero} marcada como rechazada por el cliente.",
         "reabrir": f"Proforma {p.numero} reabierta: vuelve a autorización.",
     }
     messages.success(request, textos[accion])
+    if accion == "desautorizar":
+        return redirect("trabajos:proforma_editar", pk=p.pk)
     if accion in ("autorizar", "devolver"):
         siguiente = Proforma.objects.filter(estado=E.POR_AUTORIZAR).order_by("creado").first()
         if siguiente:  # el Manager sigue con la próxima pendiente

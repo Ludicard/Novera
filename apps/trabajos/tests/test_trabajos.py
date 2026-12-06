@@ -128,6 +128,31 @@ class ProformasYOrdenesTests(Base):
         self.assertEqual(p.estado, "DEVUELTA")
         self.assertEqual(self.client.get(reverse("trabajos:proforma_editar", args=[p.pk])).status_code, 200)
 
+    def test_manager_desautoriza_para_editar(self):
+        p = self.crear_proforma()
+        self.autorizar_como_manager(p)
+        estado = reverse("trabajos:proforma_estado", args=[p.pk])
+        # El Administrador no ve el botón ni puede desautorizar
+        self.assertNotContains(self.client.get(p.get_absolute_url()), 'value="desautorizar"')
+        self.client.post(estado, {"accion": "desautorizar"})
+        p.refresh_from_db()
+        self.assertEqual(p.estado, "AUTORIZADA")
+        # El Manager la desautoriza (también enviada) y pasa directo a editarla
+        self.client.post(estado, {"accion": "enviar"})
+        entrar_como(self.client, User.objects.get(username="mana"), MANAGER)
+        self.assertContains(self.client.get(p.get_absolute_url()), 'value="desautorizar"')
+        r = self.client.post(estado, {"accion": "desautorizar"})
+        self.assertRedirects(r, reverse("trabajos:proforma_editar", args=[p.pk]))
+        p.refresh_from_db()
+        self.assertEqual((p.estado, p.autorizada_por, p.fecha_autorizacion), ("POR_AUTORIZAR", None, None))
+        self.assertTrue(p.editable)
+        # Procesada ya no se desautoriza
+        Proforma.objects.filter(pk=p.pk).update(estado="PROCESADA")
+        self.assertNotContains(self.client.get(p.get_absolute_url()), 'value="desautorizar"')
+        self.client.post(estado, {"accion": "desautorizar"})
+        p.refresh_from_db()
+        self.assertEqual(p.estado, "PROCESADA")
+
     def test_manager_crea_y_queda_autorizada(self):
         entrar_como(self.client, User.objects.create_user("mana2", password=CLAVE), MANAGER)
         p = self.crear_proforma()

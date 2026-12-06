@@ -215,7 +215,7 @@ class Proforma(DeEmpresa, Auditoria):
     @property
     def editable(self):
         """Solo mientras no esté autorizada: lo que se envía al cliente es exactamente lo que autorizó el Manager.
-        Para cambiar una autorizada, el Manager la devuelve para corregir."""
+        Para cambiar una autorizada, el Manager la desautoriza o la devuelve para corregir."""
         return self.estado in (self.Estado.POR_AUTORIZAR, self.Estado.DEVUELTA)
 
     @property

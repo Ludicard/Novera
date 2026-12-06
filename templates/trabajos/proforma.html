@@ -13,6 +13,9 @@
     {% if p.estado == "AUTORIZADA" or p.estado == "ENVIADA" or p.estado == "PROCESADA" %}
     <form method="post" action="{% url 'trabajos:proforma_estado' p.pk %}" class="en-linea">
       {% csrf_token %}
+      {% if rol == "manager" and p.estado != "PROCESADA" %}
+      <button class="boton" name="accion" value="desautorizar" onclick="return confirm('¿Desautorizar la proforma? Volverá a «Por autorizar» para que puedas editarla.')">{% include "_ico.html" with i="editar" %}Desautorizar</button>
+      {% endif %}
       {% if p.estado == "AUTORIZADA" %}<button class="boton" name="accion" value="enviar">{% include "_ico.html" with i="enviar" %}Marcar como enviada</button>{% endif %}
       {% if p.estado == "ENVIADA" and rol == "manager" %}
       <button class="boton primario" name="accion" value="procesar" onclick="return confirm('¿Procesar la proforma? Quedará lista para generar la orden de trabajo.')">Procesar</button>

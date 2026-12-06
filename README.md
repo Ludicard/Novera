@@ -54,6 +54,8 @@ Tras iniciar sesión y elegir rol, la pantalla de inicio muestra un menú de mos
 - **Proforma** (`PF-00001`): cotización con líneas (mano de obra / material) e IVA, forma de pago, garantía
   (tiempo + condiciones) y condiciones generales. Por autorizar → autorizada → enviada → procesada o
   rechazada por el cliente. **Una vez procesada se genera la orden de trabajo** con el cliente, el trabajo y los materiales cotizados.
+- **Desautorizar:** el Manager puede desautorizar una proforma autorizada o enviada. Vuelve a «Por autorizar», se abre
+  para editarla y, al guardarla, la autoriza de nuevo desde su ficha. Una procesada ya no se desautoriza.
 - **Cliente no registrado en una proforma:** se escribe su nombre en el buscador y, al solicitar la autorización, se
   pregunta si se guarda como cliente. Si se responde que no, el nombre queda solo en esa proforma; habrá que registrarlo
   (botón en la proforma) antes de generar la orden de trabajo.
