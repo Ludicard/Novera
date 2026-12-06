@@ -22,6 +22,18 @@ def _plural(n, palabra, sufijo="s"):
     return f"{n} {palabra}{sufijo if n != 1 else ''}"
 
 
+def _mosaico_gastos(hoy):
+    """«Gestionar gastos» (Manager y Administrador): lo gastado en el mes y las órdenes abiertas en alerta."""
+    from apps.facturas.templatetags.novera import dinero
+    from apps.gastos.models import Gasto, en_alerta, ordenes_con_costos
+
+    del_mes = Gasto.objects.filter(fecha__gte=hoy.replace(day=1), fecha__lte=hoy).totales()
+    en_rojo = en_alerta(ordenes_con_costos(OrdenTrabajo.objects.filter(estado__in=ABIERTAS))).count()
+    return {"icono": "gasto", "titulo": "Gestionar gastos", "url": reverse("gastos:lista"), "color": "naranja",
+            "dato": f"{dinero(del_mes['total'])} este mes · órdenes y generales", "ancho": True, "medio": True,
+            "alerta": f"{en_rojo} {'orden' if en_rojo == 1 else 'órdenes'} sobre el 70 %" if en_rojo else ""}
+
+
 def _mosaicos(request):
     hoy = timezone.localdate()
     if request.rol == TECNICO:
@@ -55,6 +67,7 @@ def _mosaicos(request):
                "color": "azul", "dato": _plural(abiertas.count(), "abierta"),
                "alerta": " · ".join(a for a in avisos_ot if a)}
 
+    gastos = _mosaico_gastos(hoy)
     if request.rol == MANAGER:
         from apps.clientes.views import conteos_directorio
 
@@ -67,8 +80,9 @@ def _mosaicos(request):
              "dato": "Ascensores y equipos de cada cliente"},
             proformas,
             ordenes,
+            gastos,
             {"icono": "panel", "titulo": "Revisar información general", "url": reverse("informacion"), "color": "violeta",
-             "dato": "Órdenes, proformas y técnicos", "ancho": True},
+             "dato": "Órdenes, proformas y técnicos", "ancho": True, "medio": True},
         ]
 
     # Administrador
@@ -81,8 +95,9 @@ def _mosaicos(request):
         {"icono": "finanzas", "titulo": "Cargar pagos", "url": reverse("finanzas"), "color": "naranja",
          "dato": "Cobros, abonos y retenciones",
          "alerta": f"{_plural(vencidas, 'factura')} vencida{'s' if vencidas != 1 else ''}" if vencidas else ""},
+        gastos,
         {"icono": "panel", "titulo": "Revisar datos financieros", "url": reverse("dashboard"), "color": "violeta",
-         "dato": "Facturación, cobros y cartera", "ancho": True},
+         "dato": "Facturación, cobros y cartera", "ancho": True, "medio": True},
     ]
 
 
@@ -91,7 +106,7 @@ def inicio(request):
     mosaicos = _mosaicos(request)
     return render(request, "inicio.html", {
         "mosaicos": mosaicos, "rol_nombre_largo": ROLES.get(request.rol, ""),
-        "columnas": 3 if len(mosaicos) == 6 else 4,
+        "columnas": 3 if sum(1 for m in mosaicos if not m.get("ancho")) == 6 else 4,
     })
 
 

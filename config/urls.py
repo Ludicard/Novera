@@ -26,6 +26,7 @@ urlpatterns = [
     path("finanzas/", finanzas, name="finanzas"),
     path("informacion/", informacion_general, name="informacion"),
     path("trabajos/", include("apps.trabajos.urls")),
+    path("gastos/", include("apps.gastos.urls")),
     path("facturas/", include("apps.facturas.urls")),
     path("clientes/", include("apps.clientes.urls")),
     path("cuentas/registro/", registro, name="registro"),

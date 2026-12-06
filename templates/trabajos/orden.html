@@ -66,6 +66,42 @@
   {% empty %}<p class="tenue">Aún no hay informes de esta orden.</p>{% endfor %}
 </section>
 
+{% if gestiona %}
+<section class="tarjeta" id="gastos">
+  <div class="encabezado"><h2>Gastos de la orden</h2>
+    <div class="acciones-encabezado">
+      {% if gastos %}<a class="boton chico" href="{% url 'gastos:lista' %}?orden={{ o.pk }}">Ver en Gastos</a>{% endif %}
+      <a class="boton chico primario" href="{% url 'gastos:nuevo' %}?orden={{ o.pk }}">{% include "_ico.html" with i="mas" %} Registrar gasto</a></div></div>
+  {% if costos.alerta %}<div class="mensaje warning"><strong>Alerta:</strong> lo gastado ({{ costos.gasto|dinero }} sin IVA) ya pasa del 70 % del valor cotizado ({{ costos.valor|dinero }}).</div>{% endif %}
+  <div class="resumen-montos izquierda">
+    <div><span>Cotizado sin IVA</span><strong>{% if costos.valor is not None %}{{ costos.valor|dinero }}{% else %}—{% endif %}</strong></div>
+    <div><span>Gastado sin IVA</span><strong class="{% if costos.alerta %}rojo{% endif %}">{{ costos.gasto|dinero }}{% if costos.porcentaje is not None %} · {{ costos.porcentaje }} %{% endif %}</strong></div>
+    <div class="total"><span>Margen</span><strong class="{% if costos.margen < 0 %}rojo{% endif %}">{% if costos.margen is not None %}{{ costos.margen|dinero }}{% else %}—{% endif %}</strong></div>
+  </div>
+  {% if costos.valor is None %}<p class="tenue">Esta orden no viene de una proforma: no tiene valor cotizado con el que comparar lo gastado.</p>{% endif %}
+  {% if gastos %}
+  <div class="desplazable">
+  <table class="lista">
+    <thead><tr><th>Fecha</th><th>Detalle</th><th class="ocultar-movil">Proveedor</th><th class="num">Sin IVA</th><th class="num">Total</th></tr></thead>
+    <tbody>
+    {% for g in gastos %}
+      <tr class="fila" onclick="if(!event.target.closest('a'))location='{% url 'gastos:editar' g.pk %}?siguiente={{ o.get_absolute_url|urlencode }}%23gastos'">
+        <td class="nowrap">{{ g.fecha|date:"d/m/Y" }}</td>
+        <td><a href="{% url 'gastos:editar' g.pk %}?siguiente={{ o.get_absolute_url|urlencode }}%23gastos">{{ g.descripcion }}</a><small class="tenue bloque">{{ g.get_categoria_display }}</small></td>
+        <td class="ocultar-movil">{{ g.proveedor|default:"—" }}{% if g.numero_comprobante %}<small class="tenue bloque">Fact. {{ g.numero_comprobante }}</small>{% endif %}</td>
+        <td class="num">{{ g.subtotal|dinero }}</td>
+        <td class="num">{{ g.total|dinero }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="2">{{ gastos_totales.n }} gasto{{ gastos_totales.n|pluralize }}</td><td class="ocultar-movil"></td>
+      <td class="num">{{ gastos_totales.subtotal|dinero }}</td><td class="num"><strong>{{ gastos_totales.total|dinero }}</strong></td></tr></tfoot>
+  </table>
+  </div>
+  {% else %}<p class="tenue">Aún no hay gastos en esta orden.</p>{% endif %}
+</section>
+{% endif %}
+
 {% if facturas is not None %}
 <section class="tarjeta">
   <h2>Facturas de esta orden</h2>

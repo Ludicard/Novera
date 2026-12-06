@@ -31,10 +31,12 @@
     <a href="{% url 'clientes:equipos' %}" {% if 'equipo' in u %}class="activo"{% endif %}>Equipos</a>
     <a href="{% url 'trabajos:proformas' %}" {% if 'proforma' in u %}class="activo"{% endif %}>Proformas</a>
     <a href="{% url 'trabajos:ordenes' %}" {% if 'orden' in u %}class="activo"{% endif %}>Órdenes</a>
+    <a href="{% url 'gastos:lista' %}" {% if ns == 'gastos' %}class="activo"{% endif %}>Gastos</a>
     <a href="{% url 'informacion' %}" {% if u == 'informacion' %}class="activo"{% endif %}>Información</a>
     {% else %}
     <a href="{% url 'trabajos:proformas' %}" {% if 'proforma' in u %}class="activo"{% endif %}>Proformas</a>
     <a href="{% url 'trabajos:ordenes' %}" {% if 'orden' in u %}class="activo"{% endif %}>Órdenes</a>
+    <a href="{% url 'gastos:lista' %}" {% if ns == 'gastos' %}class="activo"{% endif %}>Gastos</a>
     <a href="{% url 'facturas:lista' %}" {% if ns == 'facturas' or u == 'finanzas' %}class="activo"{% endif %}>Facturas</a>
     <a href="{% url 'clientes:lista' %}" {% if ns == 'clientes' %}class="activo"{% endif %}>Clientes</a>
     <a href="{% url 'dashboard' %}" {% if u == 'dashboard' %}class="activo"{% endif %}>Finanzas</a>

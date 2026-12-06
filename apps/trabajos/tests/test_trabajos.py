@@ -506,7 +506,7 @@ class MenusYPermisosTests(Base):
         entrar_como(self.client, User.objects.create_user("jefa", password=CLAVE), ADMINISTRADOR)
         self.assertEqual(self.titulos(), [
             "Administrar proformas", "Administrar órdenes de trabajo", "Generar factura o recibo", "Cargar pagos",
-            "Revisar datos financieros",
+            "Gestionar gastos", "Revisar datos financieros",
         ])
         for m in self.client.get(reverse("inicio")).context["mosaicos"]:
             self.assertEqual(self.client.get(m["url"]).status_code, 200, m["url"])
@@ -515,7 +515,7 @@ class MenusYPermisosTests(Base):
         entrar_como(self.client, User.objects.create_user("mana", password=CLAVE), MANAGER)
         self.assertEqual(self.titulos(), [
             "Administrar clientes y técnicos", "Administrar equipos", "Administrar proformas",
-            "Administrar órdenes de trabajo", "Revisar información general",
+            "Administrar órdenes de trabajo", "Gestionar gastos", "Revisar información general",
         ])
         # Una sola sección con pestañas Clientes / Técnicos
         r = self.client.get(reverse("clientes:lista"))

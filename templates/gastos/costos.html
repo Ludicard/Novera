@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load novera trabajos %}
+{% block title %}Costo por orden{% endblock %}
+{% block content %}
+<a class="volver" href="{% url 'gastos:lista' %}">← Gastos</a>
+<div class="encabezado">
+  <div><h1>Costo por orden de trabajo</h1>
+    <span class="tenue">Lo cotizado frente a lo gastado. Una orden queda en alerta si lo gastado sin IVA pasa del {{ umbral }} % de su valor cotizado sin IVA.</span></div>
+  <div class="acciones-encabezado"><a class="boton primario" href="{% url 'gastos:nuevo' %}">{% include "_ico.html" with i="mas" %} Registrar gasto</a></div>
+</div>
+<nav class="pestanas">
+  {% for clave, nombre, n in pestanas %}
+  <a class="pestana {% if clave == filtro %}activa{% endif %}{% if clave == 'alerta' and n %} vencida{% endif %}" href="?filtro={{ clave }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"><span>{{ nombre }}</span><b>{{ n }}</b></a>
+  {% endfor %}
+</nav>
+<form method="get" class="tarjeta barra-busqueda">
+  <input type="hidden" name="filtro" value="{{ filtro }}">
+  <div class="busqueda"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por número, trabajo o cliente…"></div>
+  <button class="boton">Buscar</button>
+</form>
+<div class="tarjeta sin-relleno desplazable">
+<table class="lista facturas">
+  <thead><tr><th>Orden</th><th>Trabajo</th><th class="num">Cotizado</th><th class="num">Gastado</th><th>% del valor</th><th class="num ocultar-movil">Margen</th><th class="ocultar-movil">Estado</th></tr></thead>
+  <tbody>
+  {% for o in pagina %}
+    <tr class="fila" onclick="if(!event.target.closest('a'))location='{{ o.get_absolute_url }}#gastos'">
+      <td class="nowrap"><a class="numero" href="{{ o.get_absolute_url }}#gastos">{{ o.numero }}</a><small class="tenue bloque">{{ o.n_gastos }} gasto{{ o.n_gastos|pluralize }}</small></td>
+      <td class="cliente-celda"><strong>{{ o.titulo }}</strong><small class="tenue bloque">{{ o.cliente }}</small></td>
+      <td class="num">{% if o.valor_cotizado is not None %}{{ o.valor_cotizado|dinero }}{% else %}<small class="tenue">sin proforma</small>{% endif %}</td>
+      <td class="num">{{ o.gasto_neto|dinero }}{% if o.gasto_total != o.gasto_neto %}<small class="tenue bloque">{{ o.gasto_total|dinero }} con IVA</small>{% endif %}</td>
+      <td>{% if o.costos.porcentaje is not None %}<strong class="{% if o.costos.alerta %}rojo{% endif %}">{{ o.costos.porcentaje }} %</strong>{% if o.costos.alerta %} <span class="estado vencida">Alerta</span>{% endif %}
+        <span class="barra-gasto{% if o.costos.alerta %} alerta{% endif %}"><i style="width: {% if o.costos.porcentaje > 100 %}100{% else %}{{ o.costos.porcentaje }}{% endif %}%"></i></span>
+        {% else %}<span class="tenue">—</span>{% endif %}</td>
+      <td class="num ocultar-movil">{% if o.costos.margen is not None %}<span class="{% if o.costos.margen < 0 %}rojo{% endif %}">{{ o.costos.margen|dinero }}</span>{% else %}—{% endif %}</td>
+      <td class="ocultar-movil">{% insignia o %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="vacio-tabla"><strong>{% if filtro == "alerta" %}Ninguna orden pasa del {{ umbral }} %.{% else %}No hay órdenes{% if q %} que coincidan{% endif %}.{% endif %}</strong>
+      {% if filtro == "con_gastos" and not q %}Registra un gasto en una orden y aparecerá aquí.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "_paginacion.html" %}
+<p class="tenue">El valor cotizado es el subtotal sin IVA de la proforma de la orden; el margen es ese valor menos lo gastado sin IVA. Los gastos generales no se reparten entre las órdenes.</p>
+{% endblock %}

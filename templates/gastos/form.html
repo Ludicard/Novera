@@ -1,0 +1,91 @@
+{% extends "base.html" %}{% load static novera %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+{% if siguiente %}<a class="volver" href="{{ siguiente }}">← Volver</a>
+{% elif orden_actual %}<a class="volver" href="{{ orden_actual.get_absolute_url }}">← {{ orden_actual.numero }}</a>
+{% else %}<a class="volver" href="{% url 'gastos:lista' %}">← Gastos</a>{% endif %}
+<div class="encabezado">
+  <div><h1>{{ titulo }}</h1>
+    <span class="tenue">{% if gasto %}Registrado {{ gasto.creado|date:"d/m/Y" }}{% if gasto.creado_por %} por {{ gasto.creado_por.get_full_name|default:gasto.creado_por.username }}{% endif %}{% else %}Una factura o comprobante de compra{% endif %}</span></div>
+</div>
+
+{% if costos %}
+<div class="mensaje{% if costos.resumen.alerta %} warning{% endif %}">
+  <strong>{{ costos.numero }}</strong> · {{ costos.titulo }}: lleva gastado {{ costos.gasto_neto|dinero }} sin IVA{% if costos.valor_cotizado %} de {{ costos.valor_cotizado|dinero }} cotizados ({{ costos.resumen.porcentaje }} %){% if costos.resumen.alerta %}: <strong>pasó del 70 %</strong>{% endif %}{% else %}. Es una orden sin proforma: no tiene valor cotizado{% endif %}.
+</div>
+{% endif %}
+
+<form method="post" class="formulario" id="form-gasto">
+  {% csrf_token %}
+  {% if siguiente %}<input type="hidden" name="siguiente" value="{{ siguiente }}">{% endif %}
+  <section class="tarjeta">
+    <h2>Destino</h2>
+    <div class="campos campos-doc">
+      {% include "usuarios/_campo.html" with campo=form.destino %}
+      <div class="orden" id="campo-orden">{% include "usuarios/_campo.html" with campo=form.orden %}</div>
+      {% include "usuarios/_campo.html" with campo=form.fecha %}
+      {% include "usuarios/_campo.html" with campo=form.categoria %}
+    </div>
+    <p class="tenue" id="ayuda-general" hidden>Un gasto general no pertenece a ningún trabajo: oficina, alimentación, seguros, combustible de uso diario…</p>
+  </section>
+  <section class="tarjeta">
+    <h2>Comprobante</h2>
+    <div class="campos campos-doc">
+      <div class="campo descripcion-gasto">
+        <div class="con-boton">{% include "usuarios/_campo.html" with campo=form.proveedor %}
+          <button type="button" class="boton chico" id="abrir-proveedor">{% include "_ico.html" with i="mas" %} Nuevo proveedor</button></div>
+      </div>
+      {% include "usuarios/_campo.html" with campo=form.numero_comprobante %}
+      <div class="campo descripcion-gasto">{% include "usuarios/_campo.html" with campo=form.descripcion %}</div>
+    </div>
+  </section>
+  <section class="tarjeta">
+    <h2>Valores</h2>
+    <div class="campos campos-doc">
+      {% include "usuarios/_campo.html" with campo=form.subtotal %}
+      {% include "usuarios/_campo.html" with campo=form.porcentaje_iva %}
+      {% include "usuarios/_campo.html" with campo=form.iva %}
+    </div>
+    <div class="resumen-montos">
+      <div><span>Sin IVA</span><strong id="r-subtotal">$0.00</strong></div>
+      <div><span>IVA</span><strong id="r-iva">$0.00</strong></div>
+      <div class="total"><span>Total</span><strong id="r-total">$0.00</strong></div>
+    </div>
+    <div class="campos campos-doc seccion-chica">
+      <div class="campo descripcion-gasto">{% include "usuarios/_campo.html" with campo=form.notas %}</div>
+    </div>
+    {% for e in form.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
+  </section>
+  <div class="acciones fija">
+    <button class="boton primario">{% include "_ico.html" with i="ok" %} Guardar</button>
+    {% if not gasto %}<button class="boton" name="otro" value="1">Guardar y registrar otro</button>{% endif %}
+    <a class="boton discreto" href="{% if siguiente %}{{ siguiente }}{% elif orden_actual %}{{ orden_actual.get_absolute_url }}{% else %}{% url 'gastos:lista' %}{% endif %}">Cancelar</a>
+  </div>
+</form>
+
+{% if gasto %}
+<details class="tarjeta peligro">
+  <summary>Eliminar este gasto</summary>
+  <form method="post" action="{% url 'gastos:eliminar' gasto.pk %}" onsubmit="return confirm('¿Eliminar el gasto «{{ gasto.descripcion|escapejs }}»? No se puede deshacer.')">
+    {% csrf_token %}
+    <p class="tenue">Se borra el gasto de {{ gasto.total|dinero }}{% if gasto.orden %} de la orden {{ gasto.orden.numero }}{% endif %}.</p>
+    <button class="boton peligro">{% include "_ico.html" with i="quitar" %} Eliminar gasto</button>
+  </form>
+</details>
+{% endif %}
+
+<dialog id="dlg-proveedor" class="dialogo">
+  <form id="form-proveedor" data-url="{% url 'gastos:proveedor_rapido' %}">
+    {% csrf_token %}
+    <h2>Nuevo proveedor</h2>
+    <p class="tenue">Quedará en la lista de proveedores para los próximos gastos.</p>
+    <div class="campos-dialogo">
+      <label class="ancho">Nombre <input name="nombre" required maxlength="200" placeholder="Ej.: Ferretería El Tornillo"></label>
+      <label class="ancho">RUC / Cédula (opcional) <input name="identificacion" maxlength="13" inputmode="numeric" pattern="\d{10}|\d{13}" title="10 dígitos (cédula) o 13 (RUC)"></label>
+    </div>
+    <p class="mensaje error" id="proveedor-errores" hidden></p>
+    <div class="acciones"><button type="button" class="boton" data-cerrar>Cancelar</button><button class="boton primario">Agregar y elegir</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/gasto_form.js' %}"></script>{% endblock %}

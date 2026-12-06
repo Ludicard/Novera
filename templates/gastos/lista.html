@@ -1,0 +1,77 @@
+{% extends "base.html" %}{% load novera %}
+{% block title %}Gastos{% endblock %}
+{% block content %}
+<div class="encabezado">
+  <div><h1>Gastos</h1><span class="tenue">Lo que se gasta en cada orden de trabajo y los gastos generales de la empresa</span></div>
+  <div class="acciones-encabezado">
+    <a class="boton" href="{% url 'gastos:costos' %}">Costo por orden</a>
+    <a class="boton" href="{% url 'gastos:proveedores' %}">Proveedores</a>
+    <a class="boton primario" href="{% url 'gastos:nuevo' %}{% if orden %}?orden={{ orden.pk }}{% endif %}">{% include "_ico.html" with i="mas" %} Registrar gasto</a>
+  </div>
+</div>
+
+<section class="kpis kpis-gastos">
+  <a class="kpi" href="?desde={% now 'Y-m-01' %}&amp;hasta={% now 'Y-m-d' %}"><span>Gastado este mes</span><strong>{{ mes.total|dinero }}</strong><small>con IVA</small></a>
+  <a class="kpi azul" href="?tipo=ordenes&amp;desde={% now 'Y-m-01' %}&amp;hasta={% now 'Y-m-d' %}"><span>En órdenes de trabajo</span><strong>{{ mes.ordenes|dinero }}</strong><small>este mes</small></a>
+  <a class="kpi neutro" href="?tipo=generales&amp;desde={% now 'Y-m-01' %}&amp;hasta={% now 'Y-m-d' %}"><span>Gastos generales</span><strong>{{ mes.generales|dinero }}</strong><small>este mes</small></a>
+  <a class="kpi {% if n_alerta %}alerta{% else %}verde{% endif %}" href="{% url 'gastos:costos' %}?filtro=alerta"><span>Órdenes abiertas en alerta</span><strong>{{ n_alerta }}</strong><small>gastaron más del 70 % de lo cotizado</small></a>
+</section>
+
+{% if orden or proveedor %}
+<div class="mensaje info">
+  {% if orden %}Gastos de la orden <a href="{{ orden.get_absolute_url }}"><strong>{{ orden.numero }}</strong></a> · {{ orden.titulo }}.{% endif %}
+  {% if proveedor %}Gastos del proveedor <strong>{{ proveedor }}</strong>.{% endif %}
+  <a href="{% url 'gastos:lista' %}">Ver todos</a>
+</div>
+{% endif %}
+
+<nav class="pestanas">
+  {% for clave, nombre, n in pestanas %}
+  <a class="pestana {% if clave == tipo %}activa{% endif %}" href="?{% if clave %}tipo={{ clave }}{% if sin_tipo %}&amp;{% endif %}{% endif %}{{ sin_tipo }}"><span>{{ nombre }}</span><b>{{ n }}</b></a>
+  {% endfor %}
+</nav>
+
+<form method="get" class="tarjeta panel-filtros">
+  {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
+  {% if orden %}<input type="hidden" name="orden" value="{{ orden.pk }}">{% endif %}
+  {% if proveedor %}<input type="hidden" name="proveedor" value="{{ proveedor.pk }}">{% endif %}
+  <label class="ancho-cliente">Buscar
+    <input type="search" name="q" value="{{ q }}" placeholder="Detalle, proveedor, factura, orden o cliente…"></label>
+  <label>Categoría
+    <select name="categoria"><option value="">Todas</option>{% for v, t in categorias %}<option value="{{ v }}" {% if v == categoria %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  <label>Desde <input type="date" name="desde" value="{{ desde }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ hasta }}"></label>
+  <div class="acciones"><button class="boton">{% include "_ico.html" with i="buscar" %} Filtrar</button>
+    {% if hay_filtros %}<a class="boton discreto" href="{% url 'gastos:lista' %}{% if tipo %}?tipo={{ tipo }}{% endif %}">Limpiar</a>{% endif %}</div>
+</form>
+
+<div class="tarjeta sin-relleno desplazable">
+<table class="lista facturas">
+  <thead><tr><th class="ocultar-movil">Fecha</th><th>Detalle</th><th class="ocultar-movil">Cargado a</th><th class="ocultar-movil">Proveedor</th>
+    <th class="num ocultar-movil">Sin IVA</th><th class="num ocultar-movil">IVA</th><th class="num">Total</th></tr></thead>
+  <tbody>
+  {% for g in pagina %}
+    <tr class="fila" onclick="if(!event.target.closest('a'))location='{% url 'gastos:editar' g.pk %}'">
+      <td class="nowrap ocultar-movil">{{ g.fecha|date:"d/m/Y" }}</td>
+      <td class="cliente-celda"><a href="{% url 'gastos:editar' g.pk %}"><strong>{{ g.descripcion }}</strong></a><small class="tenue bloque">{{ g.get_categoria_display }}</small>
+        <small class="tenue bloque solo-movil">{{ g.fecha|date:"d/m/Y" }} · {% if g.orden %}{{ g.orden.numero }}{% else %}Gasto general{% endif %}</small></td>
+      <td class="ocultar-movil">{% if g.orden %}<a class="numero" href="{{ g.orden.get_absolute_url }}">{{ g.orden.numero }}</a><small class="tenue bloque">{{ g.orden.cliente }}</small>
+        {% else %}<span class="estado anulada">Gasto general</span>{% endif %}</td>
+      <td class="ocultar-movil">{{ g.proveedor|default:"—" }}{% if g.numero_comprobante %}<small class="tenue bloque">Fact. {{ g.numero_comprobante }}</small>{% endif %}</td>
+      <td class="num ocultar-movil">{{ g.subtotal|dinero }}</td>
+      <td class="num ocultar-movil">{{ g.iva|dinero }}</td>
+      <td class="num"><strong>{{ g.total|dinero }}</strong></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="vacio-tabla"><strong>No hay gastos{% if hay_filtros %} que coincidan{% endif %}.</strong>
+      <a href="{% url 'gastos:nuevo' %}">Registrar un gasto</a>.</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if totales.n %}
+  <tfoot><tr class="fila-total"><td class="ocultar-movil"></td><td>{{ totales.n }} gasto{{ totales.n|pluralize }}{% if pagina.paginator.num_pages > 1 %} (todas las páginas){% endif %}</td><td class="ocultar-movil" colspan="2"></td>
+    <td class="num ocultar-movil">{{ totales.subtotal|dinero }}</td><td class="num ocultar-movil">{{ totales.iva|dinero }}</td><td class="num"><strong>{{ totales.total|dinero }}</strong></td></tr></tfoot>
+  {% endif %}
+</table>
+</div>
+{% include "_paginacion.html" %}
+{% endblock %}

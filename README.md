@@ -45,8 +45,8 @@ Tras iniciar sesión y elegir rol, la pantalla de inicio muestra un menú de mos
 
 | Rol | Menú | No accede a |
 |---|---|---|
-| Administrador | Administrar proformas · Administrar órdenes de trabajo · Generar factura o recibo · Cargar pagos · Revisar datos financieros (panel) | — (además: clientes, usuarios) |
-| Manager | Administrar clientes y técnicos (una sección con dos pestañas) · Administrar equipos · Administrar proformas · Administrar órdenes de trabajo · Revisar información general (resumen operativo) | Facturas, pagos, panel financiero, usuarios |
+| Administrador | Administrar proformas · Administrar órdenes de trabajo · Generar factura o recibo · Cargar pagos · Gestionar gastos · Revisar datos financieros (panel) | — (además: clientes, usuarios) |
+| Manager | Administrar clientes y técnicos (una sección con dos pestañas) · Administrar equipos · Administrar proformas · Administrar órdenes de trabajo · Gestionar gastos · Revisar información general (resumen operativo) | Facturas, pagos, panel financiero, usuarios |
 | Técnico | Mis órdenes de trabajo · Generar informe | Todo lo demás |
 
 ### Órdenes de trabajo (`apps/trabajos`)
@@ -73,6 +73,26 @@ Tras iniciar sesión y elegir rol, la pantalla de inicio muestra un menú de mos
   terminada. Los técnicos trabajan solo por órdenes (no hay tareas sueltas).
 - **Equipos** (`apps/clientes`): ascensores, montacargas… de cada cliente, con su historial de órdenes.
 - **Facturas y recibos** pueden cobrar **varias órdenes de trabajo**; los recibos se numeran `REC-00001`.
+
+### Gastos (`apps/gastos`)
+
+Reemplaza la hoja «Gastos» y el formulario «Cargar Gasto» del Excel anterior. Lo usan el Manager y el Administrador
+(mosaico «Gestionar gastos» y enlace «Gastos» del menú).
+
+- **Gasto:** fecha, a qué se carga, categoría, proveedor, n.º de factura o comprobante, detalle, valor sin IVA e IVA
+  (15 %, 5 %, 0 % u «Otro monto» escrito tal como sale en la factura). Se edita y se elimina desde su ficha.
+- **A qué se carga:** a una **orden de trabajo** (cualquiera salvo las canceladas) o como **gasto general** de la empresa
+  (oficina, alimentación, seguros…). En el Excel los generales iban a órdenes inventadas («GASTOS VARIOS», «OFICINA»).
+- **Categorías:** materiales y repuestos, herramientas, servicios de terceros, transporte y combustible, alimentación y
+  viáticos, oficina y papelería, seguros y trámites, otros.
+- **Sin duplicados:** la misma factura del mismo proveedor no se registra dos veces en la misma orden (ni dos veces como
+  gasto general). Una factura repartida entre varias órdenes sí se registra una vez en cada una.
+- **Proveedores:** catálogo por empresa (nombre, RUC/cédula opcional, teléfono). Se crean desde el catálogo o en el
+  mismo formulario del gasto; los inactivos no se ofrecen en gastos nuevos.
+- **Costo por orden** (`/gastos/por-orden/`): valor cotizado (subtotal sin IVA de la proforma), gastado, % y margen.
+  Como en el Excel, una orden queda **en alerta si lo gastado sin IVA pasa del 70 %** de su valor cotizado. Las órdenes
+  sin proforma no tienen valor cotizado: solo se ve su gasto. El detalle de cada orden muestra sus gastos y su margen.
+- Los 312 gastos históricos del Excel (2024-2025) **no se importaron**: sus órdenes (OT041…) no existen en Novera.
 
 Pendiente: notas de crédito.
 
@@ -232,6 +252,6 @@ Los Excel nunca se suben al repositorio (`.gitignore`).
 
 ## Próximas fases
 
-- Órdenes de trabajo, proformas y gastos por OT (las otras hojas del Excel).
+- Importar los gastos históricos del Excel (como gastos generales, anotando la OT antigua).
 - Recordatorios de cobro por correo.
 - Usuarios con permisos diferenciados (solo lectura / registro).

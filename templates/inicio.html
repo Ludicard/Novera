@@ -11,7 +11,7 @@
   </div>
   <div class="mosaicos{% if columnas == 3 %} tres{% endif %}">
     {% for m in mosaicos %}
-    <a class="mosaico acento-{{ m.color }}{% if m.ancho %} ancho{% endif %}" href="{{ m.url }}">
+    <a class="mosaico acento-{{ m.color }}{% if m.ancho %} ancho{% endif %}{% if m.medio %} medio{% endif %}" href="{{ m.url }}">
       <span class="mosaico-icono">{% include "_icono_menu.html" with icono=m.icono %}</span>
       <span class="mosaico-texto">
         <strong>{{ m.titulo }}</strong>

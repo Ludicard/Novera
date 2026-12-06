@@ -432,7 +432,15 @@ def orden(request, pk):
     asignado = o.tecnicos.filter(pk=request.user.pk).exists()
     if not gestiona and not asignado:
         raise Http404
+    if gestiona:
+        from apps.gastos.models import costos_de
+
+        gastos = o.gastos.select_related("proveedor")
+        contexto_gastos = {"gastos": gastos, "gastos_totales": gastos.totales(), "costos": costos_de(o)}
+    else:
+        contexto_gastos = {}
     return render(request, "trabajos/orden.html", {
+        **contexto_gastos,
         "o": o, "gestiona": gestiona, "asignado": asignado,
         "materiales": o.recursos.filter(tipo=Recurso.Tipo.MATERIAL),
         "herramientas": o.recursos.filter(tipo=Recurso.Tipo.HERRAMIENTA),

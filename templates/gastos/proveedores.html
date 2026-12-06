@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load novera %}
+{% block title %}Proveedores{% endblock %}
+{% block content %}
+<a class="volver" href="{% url 'gastos:lista' %}">← Gastos</a>
+<div class="encabezado"><div><h1>Proveedores</h1><span class="tenue">A quién se le compra: se eligen al registrar un gasto</span></div></div>
+<div class="rejilla panel">
+  <section>
+    {% if not editando %}
+    <form method="get" class="tarjeta barra-busqueda">
+      <div class="busqueda"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre o RUC…"></div>
+      <button class="boton">Buscar</button>
+    </form>
+    {% endif %}
+    <div class="tarjeta sin-relleno desplazable">
+    <table class="lista">
+      <thead><tr><th>Proveedor</th><th class="num">Gastos</th><th class="num">Total sin IVA</th><th></th></tr></thead>
+      <tbody>
+      {% for p in pagina %}
+        <tr class="{% if not p.activo %}inactiva{% endif %}{% if editando.pk == p.pk %} seleccionada{% endif %}">
+          <td><strong>{{ p.nombre }}</strong>{% if not p.activo %} <span class="estado anulada">Inactivo</span>{% endif %}
+            {% if p.identificacion or p.telefono %}<small class="tenue bloque">{{ p.identificacion }}{% if p.identificacion and p.telefono %} · {% endif %}{{ p.telefono }}</small>{% endif %}</td>
+          <td class="num">{% if p.n_gastos %}<a href="{% url 'gastos:lista' %}?proveedor={{ p.pk }}">{{ p.n_gastos }}</a>{% else %}0{% endif %}</td>
+          <td class="num">{{ p.total_gastos|default:0|dinero }}</td>
+          <td class="acciones-col nowrap">
+            <a class="boton chico" href="{% url 'gastos:proveedor_editar' p.pk %}">Editar</a>
+            <form method="post" action="{% url 'gastos:proveedor_activar' p.pk %}" class="en-linea">{% csrf_token %}
+              <button class="boton chico {% if p.activo %}texto-rojo{% endif %}">{% if p.activo %}Desactivar{% else %}Activar{% endif %}</button></form>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="4" class="vacio-tabla"><strong>No hay proveedores{% if q %} que coincidan{% endif %}.</strong>Agrégalos aquí o al registrar un gasto.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% include "_paginacion.html" %}
+  </section>
+  <form method="post" class="tarjeta formulario" action="{% if editando %}{% url 'gastos:proveedor_editar' editando.pk %}{% else %}{% url 'gastos:proveedores' %}{% endif %}">
+    {% csrf_token %}
+    <h2>{% if editando %}Editar «{{ editando.nombre }}»{% else %}Agregar proveedor{% endif %}</h2>
+    <div class="campos">
+      {% include "usuarios/_campo.html" with campo=form.nombre %}
+      {% include "usuarios/_campo.html" with campo=form.identificacion %}
+      {% include "usuarios/_campo.html" with campo=form.telefono %}
+      <div class="campo"><label class="interruptor-campo">{{ form.activo }} Activo</label><small>{{ form.activo.help_text }}</small></div>
+      {% include "usuarios/_campo.html" with campo=form.notas %}
+    </div>
+    {% for e in form.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
+    <div class="acciones"><button class="boton primario">{% if editando %}Guardar cambios{% else %}Agregar{% endif %}</button>
+      {% if editando %}<a href="{% url 'gastos:proveedores' %}">Cancelar</a>{% endif %}</div>
+    <p class="tenue">Desactivar un proveedor no cambia los gastos que ya tiene.</p>
+  </form>
+</div>
+{% endblock %}
