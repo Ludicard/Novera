@@ -17,6 +17,8 @@
             <a class="boton chico" href="{% url 'trabajos:herramienta_editar' h.pk %}">Editar</a>
             <form method="post" action="{% url 'trabajos:herramienta_activar' h.pk %}" class="en-linea">{% csrf_token %}
               <button class="boton chico {% if h.activa %}texto-rojo{% endif %}">{% if h.activa %}Desactivar{% else %}Activar{% endif %}</button></form>
+            <form method="post" action="{% url 'trabajos:herramienta_eliminar' h.pk %}" class="en-linea" onsubmit="return confirm(this.dataset.pregunta)" data-pregunta="¿Eliminar «{{ h.nombre }}» del catálogo? Las órdenes que ya la tienen no cambian.">{% csrf_token %}
+              <button class="boton chico texto-rojo" aria-label="Eliminar {{ h.nombre }}" title="Eliminar">{% include "_ico.html" with i="quitar" %}Eliminar</button></form>
           </td>
         </tr>
       {% empty %}<tr><td colspan="4" class="vacio-tabla">No hay herramientas.</td></tr>{% endfor %}
@@ -34,7 +36,7 @@
     </div>
     <div class="acciones"><button class="boton primario">{% if editando %}Guardar cambios{% else %}Agregar{% endif %}</button>
       {% if editando %}<a href="{% url 'trabajos:herramientas' %}">Cancelar</a>{% endif %}</div>
-    <p class="tenue">Cambiar o desactivar una herramienta no cambia las órdenes que ya la tienen.</p>
+    <p class="tenue">Cambiar, desactivar o eliminar una herramienta no cambia las órdenes que ya la tienen.</p>
   </form>
 </div>
 {% endblock %}

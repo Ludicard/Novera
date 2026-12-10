@@ -51,6 +51,16 @@
   <div class="acciones fija"><button class="boton primario">Guardar orden</button>
     <a class="boton discreto" href="{% if orden %}{{ orden.get_absolute_url }}{% else %}{% url 'trabajos:ordenes' %}{% endif %}">Cancelar</a></div>
 </form>
+{{ herramientas_conocidas|json_script:"herramientas-conocidas" }}
+<dialog id="dlg-herramientas-nuevas" class="dialogo" aria-labelledby="titulo-herramientas-nuevas">
+  <h2 id="titulo-herramientas-nuevas">¿Quieres guardar esta herramienta?</h2>
+  <p class="tenue">No está en Administrar herramientas. Si la guardas, la próxima vez podrás elegirla con «Seleccionar herramienta».</p>
+  <ul class="lista-casillas" id="lista-herramientas-nuevas"></ul>
+  <div class="acciones">
+    <button type="button" class="boton" data-guardar-herramientas="no">No, solo en esta orden</button>
+    <button type="button" class="boton primario" data-guardar-herramientas="si">{% include "_ico.html" with i="ok" %}Guardar</button>
+  </div>
+</dialog>
 <dialog id="dlg-herramientas" class="dialogo ancho" aria-labelledby="titulo-herramientas">
   <div class="dialogo-cabecera"><div><h2 id="titulo-herramientas">Seleccionar herramienta</h2><p class="tenue">Elige la cantidad y agrégala a la orden. Puedes agregar varias.</p></div>
     <button type="button" class="boton icono" data-cerrar aria-label="Cerrar">{% include "_ico.html" with i="cerrar" %}</button></div>

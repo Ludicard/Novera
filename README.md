@@ -73,7 +73,9 @@ Tras iniciar sesión y elegir rol, la pantalla de inicio muestra un menú de mos
   lugar, horas estimadas, inicio y fin, materiales y herramientas. Estados: pendiente, en curso, terminada, cancelada.
 - **Herramientas** (`/trabajos/herramientas/`): catálogo de cada empresa (nombre, detalle como marca o modelo, unidad).
   En la orden, «Seleccionar herramienta» abre una ventana con buscador para agregarlas con su cantidad, y el enlace
-  «Administrar herramientas» lleva al catálogo. Las inactivas no se ofrecen. Cada empresa nueva recibe 10 de partida.
+  «Administrar herramientas» lleva al catálogo, donde se editan, desactivan o eliminan (las órdenes no cambian).
+  Las inactivas no se ofrecen. Cada empresa nueva recibe 10 de partida. Si al guardar una orden hay herramientas escritas a
+  mano que no están en el catálogo, se pregunta si se guardan.
 - **Informe** del técnico: trabajo realizado, horas, materiales usados, observaciones; puede marcar la orden como
   terminada. Los técnicos trabajan solo por órdenes (no hay tareas sueltas).
 - **Equipos** (`apps/clientes`): ascensores, montacargas… de cada cliente, con su historial de órdenes.

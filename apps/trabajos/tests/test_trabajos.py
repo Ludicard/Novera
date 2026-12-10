@@ -771,3 +771,35 @@ class HerramientasTests(Base):
         Herramienta.crear_iniciales(self.empresa)
         Herramienta.crear_iniciales(self.empresa)  # no se duplican
         self.assertEqual(Herramienta.objects.count(), 10)
+
+    def test_guardar_herramientas_escritas_a_mano(self):
+        Herramienta.objects.create(nombre="Multímetro digital", detalle="Fluke 117")
+        r = self.client.get(reverse("trabajos:orden_nueva"))
+        self.assertContains(r, "¿Quieres guardar esta herramienta?")
+        self.assertIn("multímetro digital · fluke 117", r.context["herramientas_conocidas"])
+        datos = datos_orden(self.cliente)
+        datos.update(lineas(
+            {"tipo": "HERRAMIENTA", "descripcion": "Llave  de tubo 24", "cantidad": "1", "unidad": "juego"},
+            {"tipo": "HERRAMIENTA", "descripcion": "Escalera tijera", "cantidad": "1", "unidad": "u"},
+            {"tipo": "HERRAMIENTA", "descripcion": "multímetro digital · FLUKE 117", "cantidad": "1", "unidad": "u"},
+            {"tipo": "MATERIAL", "descripcion": "Cable 10 mm", "cantidad": "5", "unidad": "m"},
+            prefijo="recursos"))
+        # Se pidió guardar la llave (y por error el material y la ya existente): solo se agrega la llave
+        datos["guardar_herramienta"] = ["Llave de tubo 24", "Cable 10 mm", "Multímetro digital · Fluke 117"]
+        r = self.client.post(reverse("trabajos:orden_nueva"), datos, follow=True)
+        self.assertContains(r, "Se guardó en Herramientas: «Llave de tubo 24».")
+        self.assertEqual(sorted(Herramienta.objects.values_list("nombre", flat=True)), ["Llave de tubo 24", "Multímetro digital"])
+        self.assertEqual(Herramienta.objects.get(nombre="Llave de tubo 24").unidad, "juego")
+        self.assertEqual(Recurso.objects.count(), 4)  # la orden guarda todas sus líneas igual
+
+    def test_eliminar_herramienta(self):
+        h = Herramienta.objects.create(nombre="Tecle de cadena")
+        datos = datos_orden(self.cliente)
+        datos.update(lineas({"tipo": "HERRAMIENTA", "descripcion": "Tecle de cadena", "cantidad": "1", "unidad": "u"}, prefijo="recursos"))
+        self.client.post(reverse("trabajos:orden_nueva"), datos)
+        url = reverse("trabajos:herramienta_eliminar", args=[h.pk])
+        self.assertContains(self.client.get(reverse("trabajos:herramientas")), url)
+        self.assertEqual(self.client.get(url).status_code, 405)  # solo por POST
+        self.assertRedirects(self.client.post(url), reverse("trabajos:herramientas"))
+        self.assertFalse(Herramienta.objects.exists())
+        self.assertEqual(Recurso.objects.get().descripcion, "Tecle de cadena")  # la orden no cambia

@@ -25,6 +25,7 @@ urlpatterns = [
     path("herramientas/", views.herramientas, name="herramientas"),
     path("herramientas/<int:pk>/", views.herramienta_editar, name="herramienta_editar"),
     path("herramientas/<int:pk>/activar/", views.herramienta_activar, name="herramienta_activar"),
+    path("herramientas/<int:pk>/eliminar/", views.herramienta_eliminar, name="herramienta_eliminar"),
     path("informes/", views.informes, name="informes"),
     path("tecnicos/", views.tecnicos_lista, name="tecnicos"),
     path("tecnicos/nuevo/", views.tecnico_nuevo, name="tecnico_nuevo"),

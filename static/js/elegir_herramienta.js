@@ -77,3 +77,69 @@
   });
   buscar.addEventListener("input", filtrar);
 })();
+
+/* Al guardar la orden: si hay líneas «Herramienta» escritas a mano que no están en el catálogo, se pregunta si se
+   guardan. Las marcadas viajan como `guardar_herramienta` y el servidor las agrega a Administrar herramientas. */
+(function () {
+  "use strict";
+  var form = document.getElementById("form-orden"), dlg = document.getElementById("dlg-herramientas-nuevas");
+  var datos = document.getElementById("herramientas-conocidas");
+  if (!form || !dlg || !datos) return;
+  var conocidas = JSON.parse(datos.textContent), lista = document.getElementById("lista-herramientas-nuevas");
+  var decidido = false;
+
+  function clave(t) { return (t || "").split(/\s+/).filter(Boolean).join(" ").toLowerCase(); }
+
+  // Herramientas nuevas o cambiadas en esta edición (las que ya estaban guardadas en la orden no se preguntan otra vez).
+  function nuevas() {
+    var vistas = {}, salida = [];
+    form.querySelectorAll('[data-formset="recursos"] [data-fila]').forEach(function (fila) {
+      if (fila.hidden) return;
+      var tipo = fila.querySelector('[name$="-tipo"]'), d = fila.querySelector('[name$="-descripcion"]');
+      if (!tipo || !d || tipo.value !== "HERRAMIENTA") return;
+      var texto = d.value.trim().replace(/\s+/g, " "), k = clave(texto);
+      if (!k || vistas[k] || conocidas.indexOf(k) !== -1) return;
+      if (fila.dataset.existente === "1" && d.value === d.defaultValue) return;
+      vistas[k] = true;
+      salida.push(texto);
+    });
+    return salida;
+  }
+
+  form.addEventListener("submit", function (e) {
+    if (decidido) return;
+    var textos = nuevas();
+    if (!textos.length) return;
+    e.preventDefault();
+    lista.innerHTML = "";
+    textos.forEach(function (t) {
+      var li = document.createElement("li"), label = document.createElement("label"), c = document.createElement("input");
+      c.type = "checkbox"; c.checked = true; c.value = t;
+      label.append(c, document.createTextNode(t));
+      li.append(label);
+      lista.append(li);
+    });
+    document.getElementById("titulo-herramientas-nuevas").textContent =
+      textos.length > 1 ? "¿Quieres guardar estas herramientas?" : "¿Quieres guardar esta herramienta?";
+    dlg.showModal();
+    dlg.querySelector('[data-guardar-herramientas="si"]').focus();
+  });
+
+  dlg.querySelectorAll("[data-guardar-herramientas]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      form.querySelectorAll('input[name="guardar_herramienta"]').forEach(function (i) { i.remove(); });
+      if (b.dataset.guardarHerramientas === "si") {
+        lista.querySelectorAll("input:checked").forEach(function (c) {
+          var h = document.createElement("input");
+          h.type = "hidden"; h.name = "guardar_herramienta"; h.value = c.value;
+          form.append(h);
+        });
+      }
+      decidido = true;
+      dlg.close();
+      form.requestSubmit();
+    });
+  });
+  // Esc cierra el cuadro sin guardar la orden: se puede seguir editando.
+  window.addEventListener("pageshow", function () { decidido = false; });
+})();

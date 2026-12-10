@@ -129,6 +129,30 @@ class Herramienta(DeEmpresa):
         """Lo que se copia a la línea de la orden: «Taladro percutor · Bosch 800 W»."""
         return f"{self.nombre} · {self.detalle}" if self.detalle else self.nombre
 
+    @staticmethod
+    def _clave(texto):
+        return " ".join((texto or "").split()).casefold()
+
+    @classmethod
+    def conocidas(cls):
+        """Textos que cuentan como herramienta del catálogo (activa o no): su nombre y su descripción completa."""
+        claves = set()
+        for h in cls.objects.all():
+            claves.update({cls._clave(h.nombre), cls._clave(h.descripcion)})
+        return claves
+
+    @classmethod
+    def guardar_nuevas(cls, lineas):
+        """Agrega al catálogo las herramientas (descripción, unidad) que aún no están. Devuelve las agregadas."""
+        conocidas, nuevas = cls.conocidas(), []
+        for descripcion, unidad in lineas:
+            nombre = " ".join(descripcion.split())[:120]
+            if not nombre or cls._clave(nombre) in conocidas:
+                continue
+            nuevas.append(cls.objects.create(nombre=nombre, unidad=(unidad or "").strip() or "u"))
+            conocidas.add(cls._clave(nombre))
+        return nuevas
+
     @classmethod
     def crear_iniciales(cls, empresa):
         for nombre, detalle in HERRAMIENTAS_INICIALES:

@@ -305,6 +305,16 @@ def herramienta_editar(request, pk):
 
 @requiere_rol(*GESTION)
 @require_POST
+def herramienta_eliminar(request, pk):
+    """Borra la herramienta del catálogo. Las órdenes guardan su propia copia del texto, así que no cambian."""
+    h = get_object_or_404(Herramienta, pk=pk)
+    h.delete()
+    messages.success(request, f"Herramienta «{h.nombre}» eliminada.")
+    return redirect("trabajos:herramientas")
+
+
+@requiere_rol(*GESTION)
+@require_POST
 def herramienta_activar(request, pk):
     h = get_object_or_404(Herramienta, pk=pk)
     h.activa = not h.activa
@@ -417,16 +427,27 @@ def _guardar_orden(request, orden=None, proforma=None):
                 form.save_m2m()
                 recursos.instance = o
                 recursos.save()
+                # Herramientas escritas a mano que se pidió guardar en el catálogo (cuadro al guardar la orden)
+                pedidas = {Herramienta._clave(t) for t in request.POST.getlist("guardar_herramienta")}
+                nuevas = Herramienta.guardar_nuevas([
+                    (d["descripcion"], d.get("unidad")) for d in recursos.cleaned_data
+                    if d and not d.get("DELETE") and d.get("tipo") == Recurso.Tipo.HERRAMIENTA
+                    and Herramienta._clave(d.get("descripcion")) in pedidas
+                ])
                 if proforma:
                     proforma.estado = Proforma.Estado.APROBADA
                     proforma.save(update_fields=["estado", "actualizado"])
         if libre:
             messages.success(request, f"Orden {o.numero} guardada" + (f" a partir de {proforma.numero}." if proforma else "."))
+            if nuevas:
+                nombres = ", ".join(f"«{h.nombre}»" for h in nuevas)
+                messages.success(request, f"Se guard{'aron' if len(nuevas) > 1 else 'ó'} en Herramientas: {nombres}.")
             return redirect(o)
         form.add_error(None, f"La proforma {proforma.numero} ya no está disponible: otra persona generó su orden o cambió su estado.")
     contexto = {
         "form": form, "recursos": recursos, "orden": orden, "proforma": proforma,
         "herramientas": Herramienta.objects.filter(activa=True),
+        "herramientas_conocidas": sorted(Herramienta.conocidas()),
         "titulo": f"Editar {orden.numero}" if orden else "Nueva orden de trabajo",
     }
     if not orden:
