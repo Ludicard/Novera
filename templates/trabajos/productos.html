@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load novera %}
+{% block title %}Productos{% endblock %}
+{% block content %}
+<a class="volver" href="{% url 'trabajos:proformas' %}">← Proformas</a>
+<div class="encabezado"><div><h1>Productos</h1><span class="tenue">Mano de obra y materiales con su precio. Se eligen con «Agregar producto» al hacer una proforma.</span></div></div>
+<nav class="pestanas" aria-label="Filtrar por tipo">
+  {% for clave, nombre, n in pestanas %}
+  <a class="pestana {% if clave == tipo %}activa{% endif %}" href="{% url 'trabajos:productos' %}{% if clave %}?tipo={{ clave }}{% endif %}"{% if clave == tipo %} aria-current="page"{% endif %}><span>{{ nombre }}</span><b>{{ n }}</b></a>
+  {% endfor %}
+</nav>
+<div class="rejilla panel panel-catalogo">
+  <section class="tarjeta sin-relleno desplazable">
+    <table class="lista">
+      <thead><tr><th>Producto</th><th class="num">Precio</th><th></th></tr></thead>
+      <tbody>
+      {% for p in productos %}
+        <tr class="{% if not p.activo %}inactiva{% endif %}{% if editando.pk == p.pk %} seleccionada{% endif %}">
+          <td><strong>{{ p.nombre }}</strong>{% if p.descripcion %}<br><span class="tenue">{{ p.descripcion }}</span>{% endif %}
+            <small class="tenue bloque">{% if p.tipo == "MATERIAL" %}Material{% else %}Mano de obra{% endif %}{% if not p.activo %} · <span class="estado anulada">Inactivo</span>{% endif %}</small></td>
+          <td class="num nowrap">{{ p.precio|dinero }} <small class="tenue">/ {{ p.unidad }}</small></td>
+          <td class="acciones-col nowrap">
+            <a class="boton chico" href="{% url 'trabajos:producto_editar' p.pk %}{% if tipo %}?tipo={{ tipo }}{% endif %}">Editar</a>
+            <form method="post" action="{% url 'trabajos:producto_activar' p.pk %}" class="en-linea">{% csrf_token %}<input type="hidden" name="tipo" value="{{ tipo }}">
+              <button class="boton chico">{% if p.activo %}Desactivar{% else %}Activar{% endif %}</button></form>
+            <form method="post" action="{% url 'trabajos:producto_eliminar' p.pk %}" class="en-linea" onsubmit="return confirm(this.dataset.pregunta)" data-pregunta="¿Eliminar «{{ p.nombre }}» del catálogo? Las proformas que ya lo tienen no cambian.">{% csrf_token %}<input type="hidden" name="tipo" value="{{ tipo }}">
+              <button class="boton icono quitar" aria-label="Eliminar {{ p.nombre }}" title="Eliminar">{% include "_ico.html" with i="quitar" %}</button></form>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="3" class="vacio-tabla">{% if tipo %}No hay productos de este tipo.{% else %}Aún no hay productos. Agrégalos con el formulario.{% endif %}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <form method="post" class="tarjeta formulario" action="{% if editando %}{% url 'trabajos:producto_editar' editando.pk %}{% else %}{% url 'trabajos:productos' %}{% endif %}{% if tipo %}?tipo={{ tipo }}{% endif %}">
+    {% csrf_token %}
+    <h2>{% if editando %}Editar «{{ editando.nombre }}»{% else %}Agregar producto{% endif %}</h2>
+    {% for e in form.non_field_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
+    <div class="campos">
+      <div class="tipo-producto">{% include "usuarios/_campo.html" with campo=form.tipo %}</div>
+      <div class="campo activo">{% include "usuarios/_campo.html" with campo=form.nombre %}</div>
+      {% include "usuarios/_campo.html" with campo=form.descripcion %}
+      {% include "usuarios/_campo.html" with campo=form.precio %}
+      {% include "usuarios/_campo.html" with campo=form.unidad %}
+      <div class="campo"><label class="interruptor-campo">{{ form.activo }} Activo</label><small>{{ form.activo.help_text }}</small></div>
+    </div>
+    <div class="acciones"><button class="boton primario">{% if editando %}Guardar cambios{% else %}Agregar{% endif %}</button>
+      {% if editando %}<a href="{% url 'trabajos:productos' %}{% if tipo %}?tipo={{ tipo }}{% endif %}">Cancelar</a>{% endif %}</div>
+    <p class="tenue">Cambiar el precio, desactivar o eliminar un producto no cambia las proformas que ya lo tienen.</p>
+  </form>
+</div>
+{% endblock %}

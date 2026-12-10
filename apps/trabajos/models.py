@@ -159,6 +159,40 @@ class Herramienta(DeEmpresa):
             cls._base_manager.get_or_create(empresa=empresa, nombre=nombre, defaults={"detalle": detalle})
 
 
+class TipoLinea(models.TextChoices):
+    SERVICIO = "SERVICIO", "Mano de obra / servicio"
+    MATERIAL = "MATERIAL", "Material"
+
+
+class Producto(DeEmpresa):
+    """Catálogo de productos de la empresa (mano de obra y materiales, con su precio) para el detalle de las proformas.
+
+    Al agregarlo a una proforma se copian sus datos a la línea: cambiar el catálogo no altera las proformas hechas."""
+
+    Tipo = TipoLinea
+
+    tipo = models.CharField(max_length=10, choices=TipoLinea.choices, default=TipoLinea.SERVICIO)
+    nombre = models.CharField(max_length=120)
+    descripcion = models.CharField("Descripción", max_length=130, blank=True, help_text="Sale en la proforma junto al nombre.")
+    unidad = models.CharField(max_length=20, default="u")
+    precio = models.DecimalField("Precio unitario", max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    activo = models.BooleanField(default=True, help_text="Los inactivos no se ofrecen al hacer una proforma.")
+
+    objects = por_empresa("empresa")
+
+    class Meta:
+        ordering = ["tipo", "nombre"]
+        constraints = [models.UniqueConstraint(fields=["empresa", "nombre"], name="producto_unico_por_empresa")]
+
+    def __str__(self):
+        return self.nombre
+
+    @property
+    def texto_linea(self):
+        """Lo que se copia a la descripción de la línea de la proforma (y sale en el PDF)."""
+        return f"{self.nombre}: {self.descripcion}" if self.descripcion else self.nombre
+
+
 class Proforma(DeEmpresa, Auditoria):
     """Flujo: se solicita autorización → el Manager la autoriza (o la devuelve con observaciones) →
     se envía al cliente → el Manager la «procesa» (el cliente la aceptó) → se genera la orden de trabajo.
@@ -327,9 +361,7 @@ class Proforma(DeEmpresa, Auditoria):
 
 
 class LineaProforma(models.Model):
-    class Tipo(models.TextChoices):
-        SERVICIO = "SERVICIO", "Mano de obra / servicio"
-        MATERIAL = "MATERIAL", "Material"
+    Tipo = TipoLinea
 
     proforma = models.ForeignKey(Proforma, on_delete=models.CASCADE, related_name="lineas")
     tipo = models.CharField(max_length=10, choices=Tipo.choices, default=Tipo.SERVICIO)

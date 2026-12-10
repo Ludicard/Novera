@@ -60,6 +60,11 @@ Tras iniciar sesión y elegir rol, la pantalla de inicio muestra un menú de mos
   rechazada por el cliente. **Una vez procesada se genera la orden de trabajo** con el cliente, el trabajo y los materiales cotizados.
 - **Desautorizar:** el Manager puede desautorizar una proforma autorizada o enviada. Vuelve a «Por autorizar», se abre
   para editarla y, al guardarla, la autoriza de nuevo desde su ficha. Una procesada ya no se desautoriza.
+- **Detalle con productos** (`/trabajos/productos/`): el detalle de la proforma se arma solo con «Agregar producto», una
+  ventana con el catálogo (nombre, descripción, precio y unidad; filtro Mano de obra / Material) donde se elige la
+  cantidad. Arriba a la izquierda está «Administrar productos» (lista con filtro por tipo, agregar, editar, desactivar y
+  eliminar). En la proforma solo se cambia la cantidad o se quita la línea; cada línea guarda una copia del producto,
+  así que cambiar el catálogo no altera proformas hechas.
 - **Cliente no registrado en una proforma:** se escribe su nombre en el buscador y, al solicitar la autorización, se
   pregunta si se guarda como cliente. Si se responde que no, el nombre queda solo en esa proforma; habrá que registrarlo
   (botón en la proforma) antes de generar la orden de trabajo.

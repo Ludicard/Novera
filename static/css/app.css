@@ -504,6 +504,33 @@ body.con-seleccion .contenedor { padding-bottom: 6rem; }
 .objeto-fila input { flex: 1; min-width: 0; }
 .elegir-casilla { display: flex; align-items: center; gap: .8rem; flex: 1; cursor: pointer; min-width: 0; }
 .elegir-casilla input { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.cabecera-con-accion { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; min-width: 0; }
+.filtros-productos { grid-template-columns: 1fr auto; align-items: center; }
+.segmentado { display: inline-flex; border: 1px solid var(--borde-fuerte); border-radius: 10px; overflow: hidden; background: var(--tarjeta); }
+.segmentado button { font: inherit; font-size: .88rem; border: 0; background: none; color: var(--texto); padding: .45rem .8rem; cursor: pointer; }
+.segmentado button + button { border-left: 1px solid var(--borde); }
+.segmentado button.activo { background: var(--primario-claro); color: var(--primario-texto); font-weight: 600; }
+.segmentado button:focus-visible { outline: 2px solid var(--primario-texto); outline-offset: -2px; }
+.tabla-lineas .col-descripcion { min-width: 260px; }
+.tabla-lineas .col-cantidad { width: 150px; }
+.cantidad-unidad { display: inline-flex; align-items: center; gap: .4rem; }
+.cantidad-unidad input { width: 6rem; }
+[data-lineas-proforma] > .lista-vacia { padding: 1.2rem 1rem; }
+[data-lineas-proforma] #abrir-productos { margin-top: .6rem; }
+.tipo-producto { grid-column: 1 / -1; }
+.tipo-producto #id_tipo { display: flex; gap: .6rem; flex-wrap: wrap; }
+.rejilla.panel-catalogo { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); align-items: start; }
+@media (max-width: 900px) { .rejilla.panel-catalogo { grid-template-columns: 1fr; } }
+.tabla-lineas td { vertical-align: middle; }
+@media (max-width: 600px) {
+  .filtros-ventana.filtros-productos { grid-template-columns: 1fr; }
+  .filtros-productos .segmentado { display: flex; }
+  .filtros-productos .segmentado button { flex: 1; }
+  .opcion-producto { flex-wrap: wrap; gap: .5rem .6rem; }
+  .opcion-producto .elegir-texto { flex-basis: 100%; }
+  .opcion-producto .elegir-monto { margin-right: auto; }
+  .opcion-producto .cantidad-herramienta input { width: 4.2rem; }
+}
 .con-herramientas { display: flex; align-items: center; gap: .4rem 1rem; flex-wrap: wrap; margin-top: .6rem; }
 .dialogo-pie { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 1.4rem; border-top: 1px solid var(--borde); }
 .cantidad-herramienta { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--tenue); white-space: nowrap; }

@@ -22,8 +22,8 @@
   </section>
   <section class="tarjeta">
     <h2>Detalle de la cotización</h2>
-    <p class="tenue">Los trabajos y materiales que se cotizan. Las líneas de tipo <strong>Material</strong> pasarán a la lista de materiales de la orden de trabajo al aprobarse.</p>
-    {% include "trabajos/_formset.html" with fs=lineas importe=True %}
+    <p class="tenue">Los trabajos y materiales que se cotizan, tomados de Productos. Los de tipo <strong>Material</strong> pasarán a la lista de materiales de la orden de trabajo al aprobarse.</p>
+    {% include "trabajos/_lineas_proforma.html" with fs=lineas %}
     <div class="resumen-montos" id="resumen-proforma">
       <div><span>Subtotal</span><strong id="r-subtotal">$0.00</strong></div>
       <div><span>IVA</span><strong id="r-iva">$0.00</strong></div>
@@ -58,6 +58,29 @@
   </div>
 </form>
 
+<dialog id="dlg-productos" class="dialogo ancho" aria-labelledby="titulo-productos">
+  <div class="dialogo-cabecera">
+    <div class="cabecera-con-accion">
+      <a class="boton chico" href="{% url 'trabajos:productos' %}" target="_blank" rel="noopener">{% include "_ico.html" with i="editar" %}Administrar productos</a>
+      <div><h2 id="titulo-productos">Agregar producto</h2><p class="tenue">Elige la cantidad y agrégalo. Puedes agregar varios.</p></div>
+    </div>
+    <button type="button" class="boton icono" data-cerrar aria-label="Cerrar">{% include "_ico.html" with i="cerrar" %}</button>
+  </div>
+  <div class="filtros-ventana filtros-productos">
+    <div class="busqueda"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" id="buscar-producto" placeholder="Buscar producto…" aria-label="Buscar producto" autocomplete="off"></div>
+    <div class="segmentado" role="group" aria-label="Filtrar por tipo">
+      <button type="button" class="activo" data-tipo-filtro="" aria-pressed="true">Todos</button>
+      <button type="button" data-tipo-filtro="SERVICIO" aria-pressed="false">Mano de obra</button>
+      <button type="button" data-tipo-filtro="MATERIAL" aria-pressed="false">Material</button>
+    </div>
+  </div>
+  <div class="ventana-cuerpo">
+    <div id="resultado-productos" data-url="{% url 'trabajos:productos_para_proforma' %}" aria-live="polite"></div>
+    <p class="lista-vacia" id="sin-productos" hidden>Ningún producto coincide con la búsqueda.</p>
+  </div>
+  <div class="dialogo-pie"><span class="tenue" id="productos-agregados" role="status"></span><button type="button" class="boton primario" data-cerrar>Listo</button></div>
+</dialog>
+
 <dialog id="dlg-forma-pago" class="dialogo">
   <form id="form-forma-pago" data-url="{% url 'trabajos:forma_pago_rapida' %}">
     {% csrf_token %}
@@ -81,7 +104,7 @@
 </dialog>
 {% endblock %}
 {% block scripts %}
-<script src="{% static 'js/formset.js' %}"></script>
+<script src="{% static 'js/formset.js' %}"></script><script src="{% static 'js/agregar_producto.js' %}"></script>
 <script>
 (function () {
   var dlg = document.getElementById("dlg-forma-pago"), f = document.getElementById("form-forma-pago");

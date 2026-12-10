@@ -1,0 +1,18 @@
+{% load novera l10n %}
+<ul class="lista-elegir">
+{% for p in productos %}
+  <li class="opcion-proforma opcion-producto" data-producto data-tipo="{{ p.tipo }}" data-buscar="{{ p.nombre|lower }} {{ p.descripcion|lower }}"
+      data-descripcion="{{ p.texto_linea }}" data-unidad="{{ p.unidad }}" data-precio="{{ p.precio|unlocalize }}">
+    <div class="elegir-texto">
+      <strong>{{ p.nombre }}</strong>
+      {% if p.descripcion %}<span class="tenue">{{ p.descripcion }}</span>{% endif %}
+      <small class="tenue">{% if p.tipo == "MATERIAL" %}Material{% else %}Mano de obra{% endif %}<span data-agregado hidden> · ✓ En la proforma</span></small>
+    </div>
+    <span class="elegir-monto">{{ p.precio|dinero }} <small class="tenue">/ {{ p.unidad }}</small></span>
+    <label class="cantidad-herramienta">Cantidad <input type="number" value="1" min="0.01" step="0.01" aria-label="Cantidad de {{ p.nombre }}"></label>
+    <button type="button" class="boton chico primario" data-agregar-producto>Agregar</button>
+  </li>
+{% empty %}
+  <li class="lista-vacia"><span class="opcion-icono">{% include "_ico.html" with i="doc" %}</span>Aún no hay productos activos. Agrégalos con «Administrar productos».</li>
+{% endfor %}
+</ul>

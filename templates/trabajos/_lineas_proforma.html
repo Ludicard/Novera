@@ -1,0 +1,49 @@
+{% load novera l10n %}
+{# Detalle de la proforma: las líneas salen solo de «Agregar producto». Se cambia la cantidad o se quita la línea. #}
+<div class="formset" data-formset="{{ fs.prefix }}" data-lineas-proforma>
+  {{ fs.management_form }}
+  {% for e in fs.non_form_errors %}<div class="mensaje error">{{ e }}</div>{% endfor %}
+  <div class="desplazable">
+  <table class="tabla-formset tabla-lineas">
+    <thead><tr><th>Producto</th><th class="col-cantidad">Cantidad</th><th class="num">P. unitario</th><th class="num">Importe</th><th></th></tr></thead>
+    <tbody data-filas>
+    {% for f in fs %}
+      <tr data-fila data-existente="{% if f.instance.pk %}1{% else %}0{% endif %}" {% if f.DELETE.value %}hidden{% endif %}>
+        <td class="col-descripcion">{% for h in f.hidden_fields %}{{ h }}{% endfor %}
+          <input type="hidden" name="{{ f.tipo.html_name }}" value="{{ f.tipo.value|default:'' }}">
+          <input type="hidden" name="{{ f.descripcion.html_name }}" value="{{ f.descripcion.value|default:'' }}">
+          <input type="hidden" name="{{ f.unidad.html_name }}" value="{{ f.unidad.value|default:'' }}">
+          <input type="hidden" name="{{ f.precio_unitario.html_name }}" value="{{ f.precio_unitario.value|default:''|unlocalize }}">
+          <span hidden>{{ f.DELETE }}</span>
+          <strong data-ver="descripcion">{{ f.descripcion.value }}</strong>
+          <small class="tenue bloque" data-ver="tipo">{% if f.tipo.value == "MATERIAL" %}Material{% else %}Mano de obra{% endif %}</small>
+          {% for campo in f.visible_fields %}{% if campo.name != "cantidad" %}{% for e in campo.errors %}<small class="error bloque">{{ campo.label }}: {{ e }}</small>{% endfor %}{% endif %}{% endfor %}
+        </td>
+        <td class="col-cantidad{% if f.cantidad.errors %} con-error{% endif %}"><span class="cantidad-unidad">{{ f.cantidad }}<span class="tenue" data-ver="unidad">{{ f.unidad.value }}</span></span>{% for e in f.cantidad.errors %}<small class="error">{{ e }}</small>{% endfor %}</td>
+        <td class="num" data-ver="precio">{{ f.precio_unitario.value|dinero }}</td>
+        <td class="num" data-importe>—</td>
+        <td><button type="button" class="boton icono quitar" data-quitar aria-label="Quitar producto" title="Quitar producto">{% include "_ico.html" with i="quitar" %}</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="lista-vacia" data-sin-lineas {% if fs.total_form_count %}hidden{% endif %}>Aún no hay productos. Usa «Agregar producto».</p>
+  <button type="button" class="boton primario" id="abrir-productos" aria-haspopup="dialog">{% include "_ico.html" with i="mas" %} Agregar producto</button>
+  <template id="{{ fs.prefix }}-vacio">
+    <tr data-fila data-existente="0">
+      <td class="col-descripcion">{% for h in fs.empty_form.hidden_fields %}{{ h }}{% endfor %}
+        <input type="hidden" name="{{ fs.empty_form.tipo.html_name }}" value="">
+        <input type="hidden" name="{{ fs.empty_form.descripcion.html_name }}" value="">
+        <input type="hidden" name="{{ fs.empty_form.unidad.html_name }}" value="">
+        <input type="hidden" name="{{ fs.empty_form.precio_unitario.html_name }}" value="">
+        <span hidden>{{ fs.empty_form.DELETE }}</span>
+        <strong data-ver="descripcion"></strong><small class="tenue bloque" data-ver="tipo"></small>
+      </td>
+      <td class="col-cantidad"><span class="cantidad-unidad">{{ fs.empty_form.cantidad }}<span class="tenue" data-ver="unidad"></span></span></td>
+      <td class="num" data-ver="precio"></td>
+      <td class="num" data-importe>—</td>
+      <td><button type="button" class="boton icono quitar" data-quitar aria-label="Quitar producto" title="Quitar producto">{% include "_ico.html" with i="quitar" %}</button></td>
+    </tr>
+  </template>
+</div>

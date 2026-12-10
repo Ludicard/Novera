@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.clientes.models import Cliente, Equipo
 from apps.facturas.models import Factura
-from apps.trabajos.models import Herramienta, Informe, OrdenTrabajo, Proforma, Recurso
+from apps.trabajos.models import Herramienta, Informe, OrdenTrabajo, Producto, Proforma, Recurso
 from apps.usuarios.roles import ADMINISTRADOR, MANAGER, TECNICO, asignar_roles, roles_de
 from apps.usuarios.tests.utils import entrar_como
 
@@ -803,3 +803,74 @@ class HerramientasTests(Base):
         self.assertRedirects(self.client.post(url), reverse("trabajos:herramientas"))
         self.assertFalse(Herramienta.objects.exists())
         self.assertEqual(Recurso.objects.get().descripcion, "Tecle de cadena")  # la orden no cambia
+
+
+class ProductosTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.mana = User.objects.create_user("mana", password=CLAVE)
+        entrar_como(self.client, self.mana, MANAGER)
+
+    def test_administrar_productos_con_filtro(self):
+        url = reverse("trabajos:productos")
+        r = self.client.post(url + "?tipo=MATERIAL", {"tipo": "MATERIAL", "nombre": " Cable  de acero ", "descripcion": "10 mm",
+                                                     "unidad": "m", "precio": "4.50", "activo": "on"})
+        self.assertRedirects(r, url + "?tipo=MATERIAL")
+        self.client.post(url, {"tipo": "SERVICIO", "nombre": "Mantenimiento mensual", "descripcion": "", "unidad": "",
+                               "precio": "80", "activo": "on"})
+        cable, mtto = Producto.objects.get(tipo="MATERIAL"), Producto.objects.get(tipo="SERVICIO")
+        self.assertEqual((cable.nombre, cable.texto_linea, cable.precio, cable.empresa), ("Cable de acero", "Cable de acero: 10 mm", Decimal("4.50"), self.empresa))
+        self.assertEqual((mtto.unidad, mtto.texto_linea), ("u", "Mantenimiento mensual"))
+        self.assertContains(self.client.post(url, {"tipo": "SERVICIO", "nombre": "cable de acero", "precio": "1", "activo": "on"}),
+                            "Ese producto ya existe.")
+        r = self.client.get(url + "?tipo=MATERIAL")
+        self.assertContains(r, "<strong>Cable de acero</strong>")
+        self.assertNotContains(r, "<strong>Mantenimiento mensual</strong>")
+        self.assertContains(self.client.get(url + "?tipo=SERVICIO"), "<strong>Mantenimiento mensual</strong>")
+        # Editar, desactivar y eliminar
+        self.client.post(reverse("trabajos:producto_editar", args=[mtto.pk]), {"tipo": "SERVICIO", "nombre": "Mantenimiento",
+                                                                              "unidad": "u", "precio": "90", "activo": "on"})
+        self.assertRedirects(self.client.post(reverse("trabajos:producto_activar", args=[mtto.pk]), {"tipo": "https://malo.com"}), url)
+        mtto.refresh_from_db()
+        self.assertEqual((mtto.nombre, mtto.precio, mtto.activo), ("Mantenimiento", Decimal("90"), False))
+        self.assertRedirects(self.client.post(reverse("trabajos:producto_eliminar", args=[cable.pk]), {"tipo": "MATERIAL"}),
+                             url + "?tipo=MATERIAL")
+        self.assertFalse(Producto.objects.filter(pk=cable.pk).exists())
+
+    def test_ventana_y_proforma_desde_productos(self):
+        Producto.objects.create(tipo="SERVICIO", nombre="Mantenimiento mensual", precio=Decimal("80"))
+        Producto.objects.create(tipo="MATERIAL", nombre="Cable de acero", descripcion="10 mm", unidad="m", precio=Decimal("4.50"))
+        Producto.objects.create(tipo="MATERIAL", nombre="Producto viejo", precio=1, activo=False)
+        r = self.client.get(reverse("trabajos:proforma_nueva"))
+        self.assertContains(r, "Agregar producto")
+        self.assertContains(r, "Administrar productos")
+        self.assertNotContains(r, "Añadir línea")
+        r = self.client.get(reverse("trabajos:productos_para_proforma"))
+        self.assertContains(r, 'data-descripcion="Cable de acero: 10 mm" data-unidad="m" data-precio="4.50"')
+        self.assertContains(r, 'data-tipo="SERVICIO"')
+        self.assertNotContains(r, "Producto viejo")
+        # Sin productos no se guarda
+        datos = {"cliente": self.cliente.pk, "fecha": timezone.localdate().isoformat(), "validez_dias": 15, "porcentaje_iva": "15"}
+        r = self.client.post(reverse("trabajos:proforma_nueva"), {**datos, **lineas()})
+        self.assertContains(r, "Agrega al menos un producto")
+        # Con lo que agrega la ventana (copia de los datos del producto)
+        datos.update(lineas(
+            {"tipo": "SERVICIO", "descripcion": "Mantenimiento mensual", "cantidad": "2", "unidad": "u", "precio_unitario": "80.00"},
+            {"tipo": "MATERIAL", "descripcion": "Cable de acero: 10 mm", "cantidad": "30", "unidad": "m", "precio_unitario": "4.50"},
+        ))
+        self.client.post(reverse("trabajos:proforma_nueva"), datos)
+        p = Proforma.objects.get()
+        self.assertEqual((p.subtotal, p.estado), (Decimal("295.00"), "AUTORIZADA"))
+        # Al editar, las líneas salen con su precio sin formato local en el campo oculto
+        Proforma.objects.filter(pk=p.pk).update(estado="POR_AUTORIZAR")
+        r = self.client.get(reverse("trabajos:proforma_editar", args=[p.pk]))
+        self.assertContains(r, 'value="4.50"')
+        self.assertContains(r, "Cable de acero: 10 mm")
+        # Cambiar el catálogo no cambia la proforma
+        Producto.objects.filter(nombre="Cable de acero").update(precio=99)
+        self.assertEqual(p.lineas.get(tipo="MATERIAL").precio_unitario, Decimal("4.50"))
+
+    def test_tecnico_no_ve_productos(self):
+        entrar_como(self.client, self.tec, TECNICO)
+        self.assertNotEqual(self.client.get(reverse("trabajos:productos")).status_code, 200)
+        self.assertNotEqual(self.client.get(reverse("trabajos:productos_para_proforma")).status_code, 200)

@@ -22,7 +22,8 @@
       var b = e.target.closest("[data-quitar]");
       if (b) { e.preventDefault(); quitar(b.closest("[data-fila]")); }
     });
-    bloque.querySelector("[data-agregar]").addEventListener("click", function () {
+    var agregar = bloque.querySelector("[data-agregar]");  // la proforma agrega filas desde «Agregar producto»
+    if (agregar) agregar.addEventListener("click", function () {
       var n = parseInt(total.value, 10);
       var html = plantilla.innerHTML.replace(/__prefix__/g, n);
       cuerpo.insertAdjacentHTML("beforeend", html);

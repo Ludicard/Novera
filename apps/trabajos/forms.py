@@ -5,7 +5,7 @@ from django.forms import inlineformset_factory
 from apps.clientes.models import Cliente, Equipo
 from apps.usuarios.roles import ROLES, TECNICO
 
-from .models import FormaPago, Herramienta, Informe, LineaProforma, OrdenTrabajo, Proforma, Recurso
+from .models import FormaPago, Herramienta, Informe, Producto, LineaProforma, OrdenTrabajo, Proforma, Recurso
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 TASAS_IVA = [("15", "15 %"), ("12", "12 %"), ("5", "5 %"), ("0", "0 %")]
@@ -147,6 +147,35 @@ class HerramientaForm(forms.ModelForm):
         return (self.cleaned_data["unidad"] or "").strip() or "u"
 
 
+class ProductoForm(forms.ModelForm):
+    class Meta:
+        model = Producto
+        fields = ["tipo", "nombre", "descripcion", "unidad", "precio", "activo"]
+        widgets = {
+            "nombre": forms.TextInput(attrs={"placeholder": "Ej.: Mantenimiento mensual de ascensor"}),
+            "descripcion": forms.TextInput(attrs={"placeholder": "Ej.: ascensor de pasajeros, incluye lubricación"}),
+            "unidad": forms.TextInput(attrs={"size": 6}),
+            "precio": forms.NumberInput(attrs={"step": "0.01", "min": "0"}),
+            "tipo": forms.RadioSelect,
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["unidad"].required = False  # vacía = «u»
+
+    def clean_nombre(self):
+        nombre = " ".join(self.cleaned_data["nombre"].split())
+        if Producto.objects.filter(nombre__iexact=nombre).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Ese producto ya existe.")
+        return nombre
+
+    def clean_descripcion(self):
+        return " ".join(self.cleaned_data["descripcion"].split())
+
+    def clean_unidad(self):
+        return (self.cleaned_data["unidad"] or "").strip() or "u"
+
+
 class LineaForm(forms.ModelForm):
     class Meta:
         model = LineaProforma
@@ -158,8 +187,19 @@ class LineaForm(forms.ModelForm):
         }
 
 
+class BaseLineasFormSet(forms.BaseInlineFormSet):
+    """El detalle se arma con «Agregar producto»: hace falta al menos uno."""
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        if not any(f.cleaned_data and not f.cleaned_data.get("DELETE") for f in self.forms):
+            raise forms.ValidationError("Agrega al menos un producto con «Agregar producto».")
+
+
 LineasFormSet = inlineformset_factory(
-    Proforma, LineaProforma, form=LineaForm, extra=0, can_delete=True, min_num=1, validate_min=True
+    Proforma, LineaProforma, form=LineaForm, formset=BaseLineasFormSet, extra=0, can_delete=True
 )
 
 

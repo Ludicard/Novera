@@ -17,8 +17,8 @@ from apps.clientes.models import Cliente
 from apps.usuarios.permisos import requiere_rol
 from apps.usuarios.roles import ADMINISTRADOR, MANAGER, ROLES, TECNICO
 
-from .forms import FormaPagoForm, HerramientaForm, InformeForm, LineasFormSet, OrdenForm, ProformaForm, RecursosFormSet, tecnicos
-from .models import FormaPago, Herramienta, Informe, OrdenTrabajo, Proforma, Recurso
+from .forms import FormaPagoForm, HerramientaForm, InformeForm, ProductoForm, LineasFormSet, OrdenForm, ProformaForm, RecursosFormSet, tecnicos
+from .models import FormaPago, Herramienta, Informe, Producto, OrdenTrabajo, Proforma, Recurso
 
 GESTION = (ADMINISTRADOR, MANAGER)
 
@@ -278,6 +278,67 @@ def forma_pago_rapida(request):
         return JsonResponse({"errores": [e for lista in form.errors.values() for e in lista]}, status=400)
     fp = form.save()
     return JsonResponse({"nombre": fp.nombre})
+
+
+# ---------------------------------------------------------------- productos (catálogo para las proformas)
+
+def _filtro_tipo_producto(request):
+    tipo = request.GET.get("tipo", "")
+    return tipo if tipo in Producto.Tipo.values else ""
+
+
+def _lista_productos(tipo):
+    url = reverse("trabajos:productos")
+    return f"{url}?tipo={tipo}" if tipo in Producto.Tipo.values else url
+
+
+@requiere_rol(*GESTION)
+def productos(request, pk=None):
+    """Lista con filtro por tipo y formulario para agregar o editar (el que se edita va en la URL)."""
+    editando = get_object_or_404(Producto, pk=pk) if pk else None
+    tipo = _filtro_tipo_producto(request)
+    inicial = {"tipo": tipo} if tipo and not editando else None
+    form = ProductoForm(request.POST or None, instance=editando, initial=inicial)
+    volver = _lista_productos(tipo)
+    if form.is_valid():
+        p = form.save()
+        messages.success(request, f"Producto «{p.nombre}» {'actualizado' if editando else 'agregado'}.")
+        return redirect(volver)
+    todos = Producto.objects.all()
+    conteos = {t: todos.filter(tipo=t).count() for t in Producto.Tipo.values}
+    pestanas = [("", "Todos", todos.count())] + [(t, "Mano de obra" if t == Producto.Tipo.SERVICIO else "Material", conteos[t])
+                                                 for t in Producto.Tipo.values]
+    return render(request, "trabajos/productos.html", {
+        "form": form, "editando": editando, "tipo": tipo, "pestanas": pestanas,
+        "productos": todos.filter(tipo=tipo) if tipo else todos,
+    })
+
+
+@requiere_rol(*GESTION)
+@require_POST
+def producto_activar(request, pk):
+    p = get_object_or_404(Producto, pk=pk)
+    p.activo = not p.activo
+    p.save(update_fields=["activo"])
+    messages.success(request, f"«{p.nombre}» {'activado' if p.activo else 'desactivado: ya no se ofrece en las proformas'}.")
+    return redirect(_lista_productos(request.POST.get("tipo")))
+
+
+@requiere_rol(*GESTION)
+@require_POST
+def producto_eliminar(request, pk):
+    """Borra el producto del catálogo. Las proformas guardan su propia copia, así que no cambian."""
+    p = get_object_or_404(Producto, pk=pk)
+    p.delete()
+    messages.success(request, f"Producto «{p.nombre}» eliminado.")
+    return redirect(_lista_productos(request.POST.get("tipo")))
+
+
+@requiere_rol(*GESTION)
+def productos_para_proforma(request):
+    """Contenido de la ventana «Agregar producto» (fragmento HTML): se pide cada vez que se abre, así salen
+    también los productos agregados en otra pestaña."""
+    return render(request, "trabajos/_productos_para_proforma.html", {"productos": Producto.objects.filter(activo=True)})
 
 
 # ---------------------------------------------------------------- herramientas (catálogo para las órdenes)
