@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Informe, LineaProforma, OrdenTrabajo, Proforma, Recurso
+from .models import Herramienta, Informe, LineaProforma, OrdenTrabajo, Proforma, Recurso
 
 
 class LineaInline(admin.TabularInline):
@@ -37,3 +37,10 @@ class OrdenAdmin(admin.ModelAdmin):
     inlines = [RecursoInline, InformeInline]
     filter_horizontal = ["tecnicos"]
 
+
+
+@admin.register(Herramienta)
+class HerramientaAdmin(admin.ModelAdmin):
+    list_display = ["nombre", "detalle", "unidad", "activa", "empresa"]
+    list_filter = ["activa", "empresa"]
+    search_fields = ["nombre", "detalle"]

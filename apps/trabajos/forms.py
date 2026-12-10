@@ -5,7 +5,7 @@ from django.forms import inlineformset_factory
 from apps.clientes.models import Cliente, Equipo
 from apps.usuarios.roles import ROLES, TECNICO
 
-from .models import FormaPago, Informe, LineaProforma, OrdenTrabajo, Proforma, Recurso
+from .models import FormaPago, Herramienta, Informe, LineaProforma, OrdenTrabajo, Proforma, Recurso
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 TASAS_IVA = [("15", "15 %"), ("12", "12 %"), ("5", "5 %"), ("0", "0 %")]
@@ -118,6 +118,33 @@ class FormaPagoForm(forms.ModelForm):
         if FormaPago.objects.filter(nombre__iexact=nombre).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Esa forma de pago ya existe.")
         return nombre
+
+
+class HerramientaForm(forms.ModelForm):
+    class Meta:
+        model = Herramienta
+        fields = ["nombre", "detalle", "unidad", "activa"]
+        widgets = {
+            "nombre": forms.TextInput(attrs={"placeholder": "Ej.: Taladro percutor"}),
+            "detalle": forms.TextInput(attrs={"placeholder": "Ej.: Bosch 800 W, broca hasta 13 mm"}),
+            "unidad": forms.TextInput(attrs={"size": 6}),
+        }
+
+    def clean_nombre(self):
+        nombre = " ".join(self.cleaned_data["nombre"].split())
+        if Herramienta.objects.filter(nombre__iexact=nombre).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Esa herramienta ya existe.")
+        return nombre
+
+    def clean_detalle(self):
+        return " ".join(self.cleaned_data["detalle"].split())
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["unidad"].required = False  # vacía = «u»
+
+    def clean_unidad(self):
+        return (self.cleaned_data["unidad"] or "").strip() or "u"
 
 
 class LineaForm(forms.ModelForm):

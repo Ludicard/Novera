@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Herramientas{% endblock %}
+{% block content %}
+<a class="volver" href="{% url 'trabajos:ordenes' %}">← Órdenes de trabajo</a>
+<div class="encabezado"><div><h1>Herramientas</h1><span class="tenue">Las que se ofrecen en «Seleccionar herramienta» al hacer una orden de trabajo</span></div></div>
+<div class="rejilla panel">
+  <section class="tarjeta sin-relleno desplazable">
+    <table class="lista">
+      <thead><tr><th>Herramienta</th><th>Unidad</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for h in herramientas %}
+        <tr class="{% if not h.activa %}inactiva{% endif %}{% if editando.pk == h.pk %} seleccionada{% endif %}">
+          <td><strong>{{ h.nombre }}</strong>{% if h.detalle %}<br><small class="tenue">{{ h.detalle }}</small>{% endif %}</td>
+          <td>{{ h.unidad }}</td>
+          <td>{% if h.activa %}<span class="estado pagada">Activa</span>{% else %}<span class="estado anulada">Inactiva</span>{% endif %}</td>
+          <td class="acciones-col nowrap">
+            <a class="boton chico" href="{% url 'trabajos:herramienta_editar' h.pk %}">Editar</a>
+            <form method="post" action="{% url 'trabajos:herramienta_activar' h.pk %}" class="en-linea">{% csrf_token %}
+              <button class="boton chico {% if h.activa %}texto-rojo{% endif %}">{% if h.activa %}Desactivar{% else %}Activar{% endif %}</button></form>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="4" class="vacio-tabla">No hay herramientas.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <form method="post" class="tarjeta formulario" action="{% if editando %}{% url 'trabajos:herramienta_editar' editando.pk %}{% else %}{% url 'trabajos:herramientas' %}{% endif %}">
+    {% csrf_token %}
+    <h2>{% if editando %}Editar «{{ editando.nombre }}»{% else %}Agregar herramienta{% endif %}</h2>
+    <div class="campos">
+      <div class="campo activo">{% include "usuarios/_campo.html" with campo=form.nombre %}</div>
+      {% include "usuarios/_campo.html" with campo=form.detalle %}
+      {% include "usuarios/_campo.html" with campo=form.unidad %}
+      <div class="campo"><label class="interruptor-campo">{{ form.activa }} Activa</label><small>{{ form.activa.help_text }}</small></div>
+    </div>
+    <div class="acciones"><button class="boton primario">{% if editando %}Guardar cambios{% else %}Agregar{% endif %}</button>
+      {% if editando %}<a href="{% url 'trabajos:herramientas' %}">Cancelar</a>{% endif %}</div>
+    <p class="tenue">Cambiar o desactivar una herramienta no cambia las órdenes que ya la tienen.</p>
+  </form>
+</div>
+{% endblock %}

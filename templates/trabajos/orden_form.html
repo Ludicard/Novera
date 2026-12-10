@@ -43,10 +43,37 @@
   <section class="tarjeta">
     <div class="seccion-titulo"><h2>Materiales y herramientas</h2><small>Lo que hay que llevar o comprar</small></div>
     {% include "trabajos/_formset.html" with fs=recursos %}
+    <div class="con-herramientas">
+      <button type="button" class="boton chico" id="abrir-herramientas" aria-haspopup="dialog">{% include "_ico.html" with i="herramienta" %}Seleccionar herramienta</button>
+      <small class="tenue bloque"><a href="{% url 'trabajos:herramientas' %}" target="_blank" rel="noopener">Administrar herramientas</a></small>
+    </div>
   </section>
   <div class="acciones fija"><button class="boton primario">Guardar orden</button>
     <a class="boton discreto" href="{% if orden %}{{ orden.get_absolute_url }}{% else %}{% url 'trabajos:ordenes' %}{% endif %}">Cancelar</a></div>
 </form>
+<dialog id="dlg-herramientas" class="dialogo ancho" aria-labelledby="titulo-herramientas">
+  <div class="dialogo-cabecera"><div><h2 id="titulo-herramientas">Seleccionar herramienta</h2><p class="tenue">Elige la cantidad y agrégala a la orden. Puedes agregar varias.</p></div>
+    <button type="button" class="boton icono" data-cerrar aria-label="Cerrar">{% include "_ico.html" with i="cerrar" %}</button></div>
+  <div class="filtros-ventana">
+    <div class="busqueda ancho"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" id="buscar-herramienta" placeholder="Buscar herramienta…" aria-label="Buscar herramienta" autocomplete="off"></div>
+  </div>
+  <div class="ventana-cuerpo">
+    <ul class="lista-elegir" id="lista-herramientas">
+    {% for h in herramientas %}
+      <li class="opcion-proforma" data-herramienta data-descripcion="{{ h.descripcion }}" data-unidad="{{ h.unidad }}" data-buscar="{{ h.nombre|lower }} {{ h.detalle|lower }}">
+        <span class="opcion-icono">{% include "_ico.html" with i="herramienta" %}</span>
+        <div class="elegir-texto"><strong>{{ h.nombre }}</strong>{% if h.detalle %}<small class="tenue">{{ h.detalle }}</small>{% endif %}<small class="tenue" data-ya hidden>✓ Ya está en la orden</small></div>
+        <label class="cantidad-herramienta">Cantidad <input type="number" value="1" min="0.01" step="0.01" aria-label="Cantidad de {{ h.nombre }}"> <span class="tenue">{{ h.unidad }}</span></label>
+        <button type="button" class="boton chico primario" data-agregar-herramienta>Agregar</button>
+      </li>
+    {% empty %}
+      <li class="lista-vacia"><span class="opcion-icono">{% include "_ico.html" with i="herramienta" %}</span>No hay herramientas activas. Agrégalas en <a href="{% url 'trabajos:herramientas' %}" target="_blank" rel="noopener">Administrar herramientas</a>.</li>
+    {% endfor %}
+    </ul>
+    <p class="lista-vacia" id="sin-herramientas" hidden>Ninguna herramienta coincide con la búsqueda.</p>
+  </div>
+  <div class="dialogo-pie"><span class="tenue" id="herramientas-agregadas" role="status"></span><button type="button" class="boton primario" data-cerrar>Listo</button></div>
+</dialog>
 {% if not orden %}
 <dialog id="dlg-proformas" class="dialogo ancho" aria-labelledby="titulo-proformas">
   <div class="dialogo-cabecera"><div><h2 id="titulo-proformas">Seleccionar proforma</h2><p class="tenue">Se cargarán su cliente, trabajo y materiales</p></div>
@@ -69,4 +96,4 @@
 </dialog>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/formset.js' %}"></script><script src="{% static 'js/filtrar_por_cliente.js' %}"></script>{% if not orden %}<script src="{% static 'js/elegir_proforma.js' %}"></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="{% static 'js/formset.js' %}"></script><script src="{% static 'js/filtrar_por_cliente.js' %}"></script><script src="{% static 'js/elegir_herramienta.js' %}"></script>{% if not orden %}<script src="{% static 'js/elegir_proforma.js' %}"></script>{% endif %}{% endblock %}

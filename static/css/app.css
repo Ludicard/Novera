@@ -497,6 +497,11 @@ body.con-seleccion .contenedor { padding-bottom: 6rem; }
 .selector-ventana .accion { color: var(--primario-texto); font-weight: 600; font-size: .9rem; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
 #form-orden .campo.titulo { grid-column: span 2; }
 .selector-ventana + p { margin: .7rem 0 0; font-size: .9rem; }
+.con-herramientas { display: flex; align-items: center; gap: .4rem 1rem; flex-wrap: wrap; margin-top: .6rem; }
+.dialogo-pie { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 1.4rem; border-top: 1px solid var(--borde); }
+.cantidad-herramienta { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--tenue); white-space: nowrap; }
+.cantidad-herramienta input { width: 5.5rem; }
+@media (max-width: 600px) { #lista-herramientas .opcion-proforma { flex-wrap: wrap; } #lista-herramientas .elegir-texto { flex-basis: calc(100% - 3.5rem); } }
 .seccion-titulo { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; margin-bottom: .9rem; }
 .seccion-titulo h2 { margin: 0; }
 .seccion-titulo small { color: var(--tenue); }

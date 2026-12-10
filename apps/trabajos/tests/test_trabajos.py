@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.clientes.models import Cliente, Equipo
 from apps.facturas.models import Factura
-from apps.trabajos.models import Informe, OrdenTrabajo, Proforma, Recurso
+from apps.trabajos.models import Herramienta, Informe, OrdenTrabajo, Proforma, Recurso
 from apps.usuarios.roles import ADMINISTRADOR, MANAGER, TECNICO, asignar_roles, roles_de
 from apps.usuarios.tests.utils import entrar_como
 
@@ -720,3 +720,54 @@ class ProformaPdfTests(Base):
         self.assertEqual(form.initial["forma_pago"], "100% Contra entrega")
         self.assertEqual(form.initial["condiciones_generales"], "1. Precios incluyen IVA.")
         self.assertEqual(form.initial["garantia_cantidad"], 3)
+
+
+class HerramientasTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.mana = User.objects.create_user("mana", password=CLAVE)
+        entrar_como(self.client, self.mana, MANAGER)
+
+    def test_administrar_herramientas(self):
+        url = reverse("trabajos:herramientas")
+        r = self.client.post(url, {"nombre": "  Taladro   percutor ", "detalle": "Bosch 800 W", "unidad": "", "activa": "on"})
+        self.assertRedirects(r, url)
+        h = Herramienta.objects.get()
+        self.assertEqual((h.nombre, h.detalle, h.unidad, h.activa, h.empresa), ("Taladro percutor", "Bosch 800 W", "u", True, self.empresa))
+        self.assertEqual(h.descripcion, "Taladro percutor · Bosch 800 W")
+        r = self.client.post(url, {"nombre": "taladro percutor", "unidad": "u", "activa": "on"})
+        self.assertContains(r, "Esa herramienta ya existe.")
+        self.client.post(reverse("trabajos:herramienta_editar", args=[h.pk]), {"nombre": "Taladro", "detalle": "", "unidad": "u", "activa": "on"})
+        self.client.post(reverse("trabajos:herramienta_activar", args=[h.pk]))
+        h.refresh_from_db()
+        self.assertEqual((h.nombre, h.activa), ("Taladro", False))
+        self.assertContains(self.client.get(url), "Inactiva")
+
+    def test_orden_ofrece_las_herramientas_activas(self):
+        Herramienta.objects.create(nombre="Multímetro digital", detalle="Fluke 117", unidad="u")
+        Herramienta.objects.create(nombre="Escalera vieja", activa=False)
+        for url in [reverse("trabajos:orden_nueva")]:
+            r = self.client.get(url)
+            self.assertContains(r, "Seleccionar herramienta")
+            self.assertContains(r, 'data-descripcion="Multímetro digital · Fluke 117"')
+            self.assertNotContains(r, "Escalera vieja")
+            self.assertContains(r, f'href="{reverse("trabajos:herramientas")}"')
+            self.assertContains(r, "Administrar herramientas")
+        # Se guardan como una línea «Herramienta» de la orden
+        datos = datos_orden(self.cliente)
+        datos.update(lineas({"tipo": "HERRAMIENTA", "descripcion": "Multímetro digital · Fluke 117", "cantidad": "2", "unidad": "u"},
+                            prefijo="recursos"))
+        self.client.post(reverse("trabajos:orden_nueva"), datos)
+        recurso = Recurso.objects.get()
+        self.assertEqual((recurso.tipo, recurso.descripcion, recurso.cantidad), ("HERRAMIENTA", "Multímetro digital · Fluke 117", 2))
+        orden = OrdenTrabajo.objects.get()
+        self.assertContains(self.client.get(reverse("trabajos:orden_editar", args=[orden.pk])), "Seleccionar herramienta")
+
+    def test_solo_gestion_administra_herramientas(self):
+        entrar_como(self.client, self.tec, TECNICO)
+        self.assertNotEqual(self.client.get(reverse("trabajos:herramientas")).status_code, 200)
+
+    def test_herramientas_iniciales(self):
+        Herramienta.crear_iniciales(self.empresa)
+        Herramienta.crear_iniciales(self.empresa)  # no se duplican
+        self.assertEqual(Herramienta.objects.count(), 10)

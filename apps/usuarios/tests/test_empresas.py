@@ -11,7 +11,7 @@ from apps.clientes.models import Cliente, Equipo
 from apps.configuracion.actual import empresa_actual, usar_empresa
 from apps.configuracion.models import Empresa
 from apps.facturas.models import Factura, Pago
-from apps.trabajos.models import FormaPago, OrdenTrabajo, Proforma
+from apps.trabajos.models import FormaPago, Herramienta, OrdenTrabajo, Proforma
 from apps.usuarios.models import empresa_de, unir_a_empresa
 from apps.usuarios.roles import ADMINISTRADOR, MANAGER, TECNICO, roles_de
 from apps.usuarios.tests.utils import TestCase, entrar_como
@@ -38,6 +38,7 @@ class RegistroTests(TestCase):
         self.assertEqual(roles_de(duena), [ADMINISTRADOR])
         self.assertFalse(duena.is_staff or duena.is_superuser)
         self.assertEqual(FormaPago._base_manager.filter(empresa=empresa).count(), 4)
+        self.assertEqual(Herramienta._base_manager.filter(empresa=empresa).count(), 10)
         # Entra directamente con el rol Administrador y la barra muestra Novera + el nombre de la empresa
         r = self.client.get(reverse("inicio"))
         self.assertEqual(r.status_code, 200)

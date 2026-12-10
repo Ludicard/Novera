@@ -90,6 +90,51 @@ class FormaPago(DeEmpresa):
             cls._base_manager.get_or_create(empresa=empresa, nombre=nombre, defaults={"orden": i * 10})
 
 
+HERRAMIENTAS_INICIALES = [
+    ("Multímetro digital", ""),
+    ("Pinza amperimétrica", ""),
+    ("Juego de llaves combinadas", ""),
+    ("Juego de destornilladores", ""),
+    ("Taladro percutor", ""),
+    ("Arnés de seguridad con línea de vida", ""),
+    ("Tecle de cadena", ""),
+    ("Nivel de burbuja", ""),
+    ("Calibrador pie de rey", ""),
+    ("Engrasadora manual", ""),
+]
+
+
+class Herramienta(DeEmpresa):
+    """Catálogo de herramientas de la empresa: en la orden de trabajo se eligen de aquí («Seleccionar herramienta»)."""
+
+    nombre = models.CharField(max_length=120)
+    detalle = models.CharField(
+        max_length=200, blank=True, help_text="Marca, modelo, capacidad… Se copia a la orden junto con el nombre."
+    )
+    unidad = models.CharField(max_length=20, default="u")
+    activa = models.BooleanField(default=True, help_text="Las inactivas no se ofrecen al hacer una orden.")
+
+    objects = por_empresa("empresa")
+
+    class Meta:
+        ordering = ["nombre"]
+        verbose_name_plural = "herramientas"
+        constraints = [models.UniqueConstraint(fields=["empresa", "nombre"], name="herramienta_unica_por_empresa")]
+
+    def __str__(self):
+        return self.nombre
+
+    @property
+    def descripcion(self):
+        """Lo que se copia a la línea de la orden: «Taladro percutor · Bosch 800 W»."""
+        return f"{self.nombre} · {self.detalle}" if self.detalle else self.nombre
+
+    @classmethod
+    def crear_iniciales(cls, empresa):
+        for nombre, detalle in HERRAMIENTAS_INICIALES:
+            cls._base_manager.get_or_create(empresa=empresa, nombre=nombre, defaults={"detalle": detalle})
+
+
 class Proforma(DeEmpresa, Auditoria):
     """Flujo: se solicita autorización → el Manager la autoriza (o la devuelve con observaciones) →
     se envía al cliente → el Manager la «procesa» (el cliente la aceptó) → se genera la orden de trabajo.

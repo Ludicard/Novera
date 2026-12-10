@@ -17,8 +17,8 @@ from apps.clientes.models import Cliente
 from apps.usuarios.permisos import requiere_rol
 from apps.usuarios.roles import ADMINISTRADOR, MANAGER, ROLES, TECNICO
 
-from .forms import FormaPagoForm, InformeForm, LineasFormSet, OrdenForm, ProformaForm, RecursosFormSet, tecnicos
-from .models import FormaPago, Informe, OrdenTrabajo, Proforma, Recurso
+from .forms import FormaPagoForm, HerramientaForm, InformeForm, LineasFormSet, OrdenForm, ProformaForm, RecursosFormSet, tecnicos
+from .models import FormaPago, Herramienta, Informe, OrdenTrabajo, Proforma, Recurso
 
 GESTION = (ADMINISTRADOR, MANAGER)
 
@@ -280,6 +280,39 @@ def forma_pago_rapida(request):
     return JsonResponse({"nombre": fp.nombre})
 
 
+# ---------------------------------------------------------------- herramientas (catálogo para las órdenes)
+
+@requiere_rol(*GESTION)
+def herramientas(request):
+    form = HerramientaForm(request.POST or None)
+    if form.is_valid():
+        h = form.save()
+        messages.success(request, f"Herramienta «{h.nombre}» agregada.")
+        return redirect("trabajos:herramientas")
+    return render(request, "trabajos/herramientas.html", {"form": form, "herramientas": Herramienta.objects.all()})
+
+
+@requiere_rol(*GESTION)
+def herramienta_editar(request, pk):
+    h = get_object_or_404(Herramienta, pk=pk)
+    form = HerramientaForm(request.POST or None, instance=h)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Herramienta actualizada.")
+        return redirect("trabajos:herramientas")
+    return render(request, "trabajos/herramientas.html", {"form": form, "herramientas": Herramienta.objects.all(), "editando": h})
+
+
+@requiere_rol(*GESTION)
+@require_POST
+def herramienta_activar(request, pk):
+    h = get_object_or_404(Herramienta, pk=pk)
+    h.activa = not h.activa
+    h.save(update_fields=["activa"])
+    messages.success(request, f"«{h.nombre}» {'activada' if h.activa else 'desactivada: ya no se ofrece en las órdenes'}.")
+    return redirect("trabajos:herramientas")
+
+
 # ---------------------------------------------------------------- órdenes de trabajo
 
 
@@ -393,6 +426,7 @@ def _guardar_orden(request, orden=None, proforma=None):
         form.add_error(None, f"La proforma {proforma.numero} ya no está disponible: otra persona generó su orden o cambió su estado.")
     contexto = {
         "form": form, "recursos": recursos, "orden": orden, "proforma": proforma,
+        "herramientas": Herramienta.objects.filter(activa=True),
         "titulo": f"Editar {orden.numero}" if orden else "Nueva orden de trabajo",
     }
     if not orden:

@@ -193,11 +193,11 @@ class RegistroForm(forms.ModelForm):
         return datos
 
     def crear(self):
-        """Crea la empresa, la cuenta (Administrador de esa empresa) y las formas de pago iniciales."""
+        """Crea la empresa, la cuenta (Administrador de esa empresa) las formas de pago y las herramientas iniciales."""
         from django.db import transaction
 
         from apps.configuracion.models import Empresa
-        from apps.trabajos.models import FormaPago
+        from apps.trabajos.models import FormaPago, Herramienta
 
         from .roles import asignar_roles
 
@@ -209,4 +209,5 @@ class RegistroForm(forms.ModelForm):
             unir_a_empresa(usuario, empresa)
             asignar_roles(usuario, [ADMINISTRADOR])
             FormaPago.crear_iniciales(empresa)
+            Herramienta.crear_iniciales(empresa)
         return usuario
