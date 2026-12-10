@@ -9,6 +9,7 @@
   <div class="acciones-encabezado">
     <a class="boton" href="{% url 'facturas:exportar' %}?{{ filtros }}" title="Descarga lo que ves en pantalla">{% include "_ico.html" with i="descargar" %}Exportar</a>
     <a class="boton" href="{% url 'facturas:importar' %}">Importar</a>
+    <a class="boton" href="{% url 'facturas:objetos' %}">Objetos</a>
     <a class="boton primario" href="{% url 'facturas:nueva' %}">{% include "_ico.html" with i="mas" %} Nueva factura</a>
   </div>
 </div>

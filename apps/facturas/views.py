@@ -23,8 +23,8 @@ from apps.clientes.models import Cliente
 from . import importador
 from .dashboard import datos_panel
 from .exportar import exportar_facturas
-from .forms import AnularForm, CobroLoteForm, FacturaForm, FiltroFacturasForm, ImportarForm, PagoForm
-from .models import Estado, Factura, Pago
+from .forms import AnularForm, CobroLoteForm, FacturaForm, FiltroFacturasForm, ImportarForm, ObjetoFacturaForm, PagoForm
+from .models import Estado, Factura, ObjetoFactura, Pago, clave_objeto, partes_objeto
 
 
 @login_required
@@ -351,6 +351,20 @@ def _faltantes_clientes():
     }
 
 
+def _contexto_objetos():
+    return {"objetos_catalogo": ObjetoFactura.objects.filter(activo=True),
+            "objetos_conocidos": sorted(ObjetoFactura.conocidos())}
+
+
+def _guardar_objetos_pedidos(request, factura):
+    """Objetos escritos a mano que se pidió guardar en el catálogo (cuadro al guardar la factura)."""
+    pedidos = {clave_objeto(t) for t in request.POST.getlist("guardar_objeto")}
+    nuevos = ObjetoFactura.guardar_nuevos([p for p in partes_objeto(factura.objeto) if clave_objeto(p) in pedidos])
+    if nuevos:
+        nombres = ", ".join(f"«{o.nombre}»" for o in nuevos)
+        messages.success(request, f"Se guard{'aron' if len(nuevos) > 1 else 'ó'} en Objetos: {nombres}.")
+
+
 @login_required
 def nueva(request):
     inicial = {}
@@ -376,6 +390,7 @@ def nueva(request):
         factura.save()
         form.save_m2m()
         messages.success(request, f"{factura.get_tipo_display()} {factura.numero} registrada por ${factura.total:,.2f}.")
+        _guardar_objetos_pedidos(request, factura)
         if "otra" in request.POST:
             return redirect("facturas:nueva")
         return redirect(factura)
@@ -383,7 +398,7 @@ def nueva(request):
         request,
         "facturas/form.html",
         {"form": form, "titulo": "Generar factura o recibo", "dias_clientes": _dias_credito_clientes(),
-         "faltantes_clientes": _faltantes_clientes()},
+         "faltantes_clientes": _faltantes_clientes(), **_contexto_objetos()},
     )
 
 
@@ -397,13 +412,57 @@ def editar(request, pk):
     if form.is_valid():
         factura = form.save()
         messages.success(request, "Factura actualizada.")
+        _guardar_objetos_pedidos(request, factura)
         return redirect(factura)
     return render(
         request,
         "facturas/form.html",
         {"form": form, "titulo": f"Editar {factura.numero}", "factura": factura, "dias_clientes": _dias_credito_clientes(),
-         "faltantes_clientes": _faltantes_clientes()},
+         "faltantes_clientes": _faltantes_clientes(), **_contexto_objetos()},
     )
+
+
+# ---------------------------------------------------------------- objetos (catálogo para las facturas)
+
+@login_required
+def objetos(request):
+    form = ObjetoFacturaForm(request.POST or None)
+    if form.is_valid():
+        o = form.save()
+        messages.success(request, f"Objeto «{o.nombre}» agregado.")
+        return redirect("facturas:objetos")
+    return render(request, "facturas/objetos.html", {"form": form, "objetos": ObjetoFactura.objects.all()})
+
+
+@login_required
+def objeto_editar(request, pk):
+    o = get_object_or_404(ObjetoFactura, pk=pk)
+    form = ObjetoFacturaForm(request.POST or None, instance=o)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Objeto actualizado.")
+        return redirect("facturas:objetos")
+    return render(request, "facturas/objetos.html", {"form": form, "objetos": ObjetoFactura.objects.all(), "editando": o})
+
+
+@login_required
+@require_POST
+def objeto_activar(request, pk):
+    o = get_object_or_404(ObjetoFactura, pk=pk)
+    o.activo = not o.activo
+    o.save(update_fields=["activo"])
+    messages.success(request, f"«{o.nombre}» {'activado' if o.activo else 'desactivado: ya no se ofrece en las facturas'}.")
+    return redirect("facturas:objetos")
+
+
+@login_required
+@require_POST
+def objeto_eliminar(request, pk):
+    """Borra el objeto del catálogo. Cada factura guarda su propio texto, así que no cambia."""
+    o = get_object_or_404(ObjetoFactura, pk=pk)
+    o.delete()
+    messages.success(request, f"Objeto «{o.nombre}» eliminado.")
+    return redirect("facturas:objetos")
 
 
 def _render_detalle(request, factura, pago_form=None, anular_form=None, status=200):

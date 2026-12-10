@@ -7,7 +7,7 @@ from django.contrib import admin
 
 from apps.facturas.templatetags.novera import dinero
 
-from .models import Estado, Factura, Pago
+from .models import Estado, Factura, ObjetoFactura, Pago
 
 
 class PagoInlineFormSet(forms.BaseInlineFormSet):
@@ -106,3 +106,10 @@ class PagoAdmin(admin.ModelAdmin):
     list_filter = ["forma"]
     search_fields = ["factura__numero", "referencia"]
     autocomplete_fields = ["factura"]
+
+
+@admin.register(ObjetoFactura)
+class ObjetoFacturaAdmin(admin.ModelAdmin):
+    list_display = ["nombre", "activo", "empresa"]
+    list_filter = ["activo", "empresa"]
+    search_fields = ["nombre"]

@@ -5,7 +5,7 @@
   <div><h1>{{ titulo }}</h1>{% if not factura %}<span class="tenue">¿Ya la emitiste en FactureroMovil? <a href="{% url 'facturas:importar' %}">Importa el reporte</a> y se carga sola.</span>{% endif %}</div>
   <a href="{% if factura %}{{ factura.get_absolute_url }}{% else %}{% url 'facturas:lista' %}{% endif %}">Cancelar</a>
 </div>
-<form method="post" class="tarjeta formulario factura-form" id="factura-form">
+<form method="post" class="tarjeta formulario factura-form" id="factura-form"{% if factura %} data-editando="1"{% endif %}>
   {% csrf_token %}
   <div class="campos">{% include "_campos.html" %}</div>
   <div class="resumen-montos">
@@ -39,7 +39,38 @@
     </div>
   </form>
 </dialog>
+<dialog id="dlg-objetos" class="dialogo ancho" aria-labelledby="titulo-objetos">
+  <div class="dialogo-cabecera"><div><h2 id="titulo-objetos">Seleccionar objetos</h2><p class="tenue">Marca uno o varios y agrégalos a la factura.</p></div>
+    <button type="button" class="boton icono" data-cerrar aria-label="Cerrar">{% include "_ico.html" with i="cerrar" %}</button></div>
+  <div class="filtros-ventana">
+    <div class="busqueda ancho"><span class="lupa" aria-hidden="true">{% include "_ico.html" with i="buscar" %}</span><input type="search" id="buscar-objeto" placeholder="Buscar objeto…" aria-label="Buscar objeto" autocomplete="off"></div>
+  </div>
+  <div class="ventana-cuerpo">
+    <ul class="lista-elegir" id="lista-objetos-catalogo">
+    {% for o in objetos_catalogo %}
+      <li class="opcion-proforma" data-objeto-catalogo data-buscar="{{ o.nombre|lower }}">
+        <label class="elegir-casilla"><input type="checkbox" value="{{ o.nombre }}"><span class="elegir-texto"><span>{{ o.nombre }}</span><small class="tenue" data-ya hidden>✓ Ya está en la factura</small></span></label>
+      </li>
+    {% empty %}
+      <li class="lista-vacia"><span class="opcion-icono">{% include "_ico.html" with i="doc" %}</span>Aún no hay objetos guardados. Escribe el objeto en la factura y, al guardarla, te preguntará si lo guardas. También puedes agregarlos en <a href="{% url 'facturas:objetos' %}" target="_blank" rel="noopener">Administrar objetos</a>.</li>
+    {% endfor %}
+    </ul>
+    <p class="lista-vacia" id="sin-objetos" hidden>Ningún objeto coincide con la búsqueda.</p>
+  </div>
+  <div class="dialogo-pie"><span class="tenue" id="objetos-marcados" role="status"></span><button type="button" class="boton primario" id="agregar-objetos">{% include "_ico.html" with i="mas" %} Agregar seleccionados</button></div>
+</dialog>
+
+<dialog id="dlg-objetos-nuevos" class="dialogo" aria-labelledby="titulo-objetos-nuevos">
+  <h2 id="titulo-objetos-nuevos">¿Quieres guardar este objeto?</h2>
+  <p class="tenue">No está en Administrar objetos. Si lo guardas, la próxima vez podrás elegirlo con «Seleccionar objetos».</p>
+  <ul class="lista-casillas" id="lista-objetos-nuevos"></ul>
+  <div class="acciones">
+    <button type="button" class="boton" data-guardar-objetos="no">No, solo en esta factura</button>
+    <button type="button" class="boton primario" data-guardar-objetos="si">{% include "_ico.html" with i="ok" %}Guardar</button>
+  </div>
+</dialog>
+{{ objetos_conocidos|json_script:"objetos-conocidos" }}
 {{ dias_clientes|json_script:"dias-clientes" }}
 {{ faltantes_clientes|json_script:"faltantes-clientes" }}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/factura_form.js' %}"></script><script src="{% static 'js/filtrar_por_cliente.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/factura_form.js' %}"></script><script src="{% static 'js/filtrar_por_cliente.js' %}"></script><script src="{% static 'js/objetos_factura.js' %}"></script>{% endblock %}

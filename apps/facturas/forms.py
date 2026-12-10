@@ -8,7 +8,7 @@ from django.utils import timezone
 from apps.clientes.models import Cliente
 
 from .importador import ESTADO_DESCONOCIDO_OPCIONES
-from .models import Estado, Factura, Pago, redondear
+from .models import SEPARADOR_OBJETOS, Estado, Factura, ObjetoFactura, Pago, clave_objeto, partes_objeto, redondear
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 MES = forms.DateInput(attrs={"type": "month"}, format="%Y-%m")
@@ -52,6 +52,43 @@ class OrdenesField(forms.ModelMultipleChoiceField):
         return f"{o.numero} · {o.titulo} ({o.get_estado_display().lower()})"
 
 
+class ObjetosWidget(forms.Widget):
+    """Objeto de la factura como varias líneas (una por objeto). Se guardan juntas en `objeto`, separadas por « | »."""
+
+    def value_from_datadict(self, data, files, name):
+        textos = data.getlist(name) if hasattr(data, "getlist") else [data.get(name) or ""]
+        vistos, partes = set(), []
+        for t in textos:
+            t = " ".join((t or "").replace("|", "/").split())
+            if t and clave_objeto(t) not in vistos:
+                vistos.add(clave_objeto(t))
+                partes.append(t)
+        return SEPARADOR_OBJETOS.join(partes)
+
+    def value_omitted_from_data(self, data, files, name):
+        return False  # sin líneas = sin objeto
+
+    def render(self, name, value, attrs=None, renderer=None):
+        from django.template.loader import render_to_string
+
+        return render_to_string("facturas/_objetos.html", {
+            "name": name, "id": (attrs or {}).get("id", f"id_{name}"), "partes": partes_objeto(value) or [""],
+        })
+
+
+class ObjetoFacturaForm(forms.ModelForm):
+    class Meta:
+        model = ObjetoFactura
+        fields = ["nombre", "activo"]
+        widgets = {"nombre": forms.TextInput(attrs={"placeholder": "Ej.: Mantenimiento preventivo mensual de ascensor"})}
+
+    def clean_nombre(self):
+        nombre = " ".join(self.cleaned_data["nombre"].replace("|", "/").split())
+        if ObjetoFactura.objects.filter(nombre__iexact=nombre).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Ese objeto ya existe.")
+        return nombre
+
+
 class FacturaForm(forms.ModelForm):
     periodo = forms.DateField(widget=MES, input_formats=["%Y-%m", "%Y-%m-%d"])
     porcentaje_iva = forms.TypedChoiceField(label="% IVA", choices=TASAS_IVA, coerce=Decimal)
@@ -72,7 +109,10 @@ class FacturaForm(forms.ModelForm):
             "notas": forms.Textarea(attrs={"rows": 2}),
             "subtotal": forms.NumberInput(attrs={"step": "0.01", "min": "0"}),
             "tipo": forms.RadioSelect,
+            "objeto": ObjetosWidget,
         }
+        labels = {"objeto": "Objeto / concepto"}
+        error_messages = {"objeto": {"max_length": "Los objetos juntos no pueden pasar de %(limit_value)d caracteres (hoy: %(show_value)d)."}}
         help_texts = {
             "numero": "Factura: el número del SRI (basta el secuencial, ej. 676). Vacío = el siguiente automático.",
         }

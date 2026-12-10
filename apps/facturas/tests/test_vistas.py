@@ -435,3 +435,81 @@ class PeriodoListadoTests(TestCase):
     def test_sin_facturas_en_el_mes_ofrece_todo_el_historial(self):
         r = self.client.get(self.url + "?periodo=2001-01")
         self.assertContains(r, "Buscar en todo el historial")
+
+
+class ObjetosFacturaTests(TestCase):
+    def setUp(self):
+        from apps.facturas.models import ObjetoFactura
+
+        self.Objeto = ObjetoFactura
+        self.user = User.objects.create_user("admin2", password="clave-segura-123")
+        entrar_como(self.client, self.user, "administrador")
+        self.cliente = Cliente.objects.create(nombre="Edificio Central", dias_credito=15)
+
+    def datos(self, objetos, **extra):
+        hoy = timezone.localdate()
+        d = {"tipo": "FACTURA", "numero": "", "cliente": self.cliente.pk, "periodo": hoy.strftime("%Y-%m"),
+             "fecha_emision": hoy.isoformat(), "dias_credito": 15, "fecha_cobro": "", "objeto": objetos,
+             "subtotal": "100", "porcentaje_iva": "15", "notas": ""}
+        d.update(extra)
+        return d
+
+    def test_varios_objetos_se_guardan_juntos(self):
+        self.client.post(reverse("facturas:nueva"), self.datos(["Mantenimiento  mensual", "", "Cambio de cables | poleas",
+                                                              "mantenimiento mensual"]))
+        f = Factura.objects.get()
+        self.assertEqual(f.objeto, "Mantenimiento mensual | Cambio de cables / poleas")
+        r = self.client.get(reverse("facturas:editar", args=[f.pk]))
+        self.assertContains(r, 'value="Mantenimiento mensual"')
+        self.assertContains(r, 'value="Cambio de cables / poleas"')
+        self.assertContains(r, "Seleccionar objetos")
+        self.assertContains(r, f'href="{reverse("facturas:objetos")}"')
+        # Quitar todos deja la factura sin objeto
+        self.client.post(reverse("facturas:editar", args=[f.pk]), self.datos([""], numero=f.numero))
+        f.refresh_from_db()
+        self.assertEqual(f.objeto, "")
+        r = self.client.post(reverse("facturas:nueva"), self.datos(["x" * 200, "y" * 60]))
+        self.assertContains(r, "Los objetos juntos no pueden pasar de 255 caracteres")
+
+    def test_ventana_ofrece_los_objetos_activos(self):
+        self.Objeto.objects.create(nombre="Mantenimiento preventivo mensual")
+        self.Objeto.objects.create(nombre="Objeto viejo", activo=False)
+        r = self.client.get(reverse("facturas:nueva"))
+        self.assertContains(r, 'value="Mantenimiento preventivo mensual"')
+        self.assertNotContains(r, 'value="Objeto viejo"')
+        self.assertEqual(r.context["objetos_conocidos"], ["mantenimiento preventivo mensual", "objeto viejo"])
+
+    def test_guardar_objetos_escritos_a_mano(self):
+        self.Objeto.objects.create(nombre="Mantenimiento mensual")
+        datos = self.datos(["Reparación de puerta", "Mantenimiento mensual", "Anticipo 50 %"])
+        datos["guardar_objeto"] = ["Reparación de puerta", "MANTENIMIENTO MENSUAL", "No está en la factura"]
+        r = self.client.post(reverse("facturas:nueva"), datos, follow=True)
+        self.assertContains(r, "Se guardó en Objetos: «Reparación de puerta».")
+        self.assertEqual(sorted(self.Objeto.objects.values_list("nombre", flat=True)), ["Mantenimiento mensual", "Reparación de puerta"])
+        # «Guardar y registrar otra» sigue funcionando
+        datos = self.datos(["Anticipo 50 %"], otra="1")
+        datos["guardar_objeto"] = ["Anticipo 50 %"]
+        self.assertRedirects(self.client.post(reverse("facturas:nueva"), datos), reverse("facturas:nueva"))
+        self.assertTrue(self.Objeto.objects.filter(nombre="Anticipo 50 %").exists())
+
+    def test_administrar_objetos(self):
+        url = reverse("facturas:objetos")
+        self.assertRedirects(self.client.post(url, {"nombre": " Mantenimiento   correctivo ", "activo": "on"}), url)
+        o = self.Objeto.objects.get()
+        self.assertEqual((o.nombre, o.activo, o.empresa), ("Mantenimiento correctivo", True, self.empresa))
+        self.assertContains(self.client.post(url, {"nombre": "mantenimiento correctivo", "activo": "on"}), "Ese objeto ya existe.")
+        self.client.post(reverse("facturas:objeto_editar", args=[o.pk]), {"nombre": "Correctivo", "activo": "on"})
+        self.client.post(reverse("facturas:objeto_activar", args=[o.pk]))
+        o.refresh_from_db()
+        self.assertEqual((o.nombre, o.activo), ("Correctivo", False))
+        self.client.post(reverse("facturas:nueva"), self.datos(["Correctivo"]))
+        eliminar = reverse("facturas:objeto_eliminar", args=[o.pk])
+        self.assertContains(self.client.get(url), eliminar)
+        self.assertEqual(self.client.get(eliminar).status_code, 405)
+        self.assertRedirects(self.client.post(eliminar), url)
+        self.assertFalse(self.Objeto.objects.exists())
+        self.assertEqual(Factura.objects.get().objeto, "Correctivo")  # la factura no cambia
+
+    def test_manager_no_administra_objetos(self):
+        entrar_como(self.client, self.user, "manager")
+        self.assertNotEqual(self.client.get(reverse("facturas:objetos")).status_code, 200)

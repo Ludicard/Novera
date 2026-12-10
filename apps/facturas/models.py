@@ -106,6 +106,51 @@ class FacturaQuerySet(models.QuerySet):
         return None
 
 
+SEPARADOR_OBJETOS = " | "
+
+
+def partes_objeto(objeto):
+    """«A | B» → ["A", "B"]: los objetos de una factura (también las importadas, que ya venían así)."""
+    return [p.strip() for p in (objeto or "").split("|") if p.strip()]
+
+
+def clave_objeto(texto):
+    return " ".join((texto or "").split()).casefold()
+
+
+class ObjetoFactura(DeEmpresa):
+    """Catálogo de objetos (conceptos) de factura de la empresa: se eligen en la ventana «Seleccionar objetos»."""
+
+    nombre = models.CharField("Objeto", max_length=200)
+    activo = models.BooleanField(default=True, help_text="Los inactivos no se ofrecen al hacer una factura.")
+
+    objects = por_empresa("empresa")
+
+    class Meta:
+        ordering = ["nombre"]
+        verbose_name = "objeto de factura"
+        verbose_name_plural = "objetos de factura"
+        constraints = [models.UniqueConstraint(fields=["empresa", "nombre"], name="objeto_factura_unico_por_empresa")]
+
+    def __str__(self):
+        return self.nombre
+
+    @classmethod
+    def conocidos(cls):
+        return {clave_objeto(n) for n in cls.objects.values_list("nombre", flat=True)}
+
+    @classmethod
+    def guardar_nuevos(cls, textos):
+        """Agrega al catálogo los textos que aún no están. Devuelve los agregados."""
+        conocidos, nuevos = cls.conocidos(), []
+        for texto in textos:
+            nombre = " ".join(texto.split())[:200]
+            if nombre and clave_objeto(nombre) not in conocidos:
+                nuevos.append(cls.objects.create(nombre=nombre))
+                conocidos.add(clave_objeto(nombre))
+        return nuevos
+
+
 class Factura(DeEmpresa):
     class Tipo(models.TextChoices):
         FACTURA = "FACTURA", "Factura"

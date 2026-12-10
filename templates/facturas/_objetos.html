@@ -1,0 +1,18 @@
+{# Campo «Objeto / concepto» de la factura: una línea por objeto (ObjetosWidget). #}
+<div class="objetos-factura" data-objetos data-name="{{ name }}">
+  <ul class="lista-objetos" data-lista-objetos>
+  {% for parte in partes %}
+    <li class="objeto-fila"><input type="text" name="{{ name }}" value="{{ parte }}" maxlength="255" {% if forloop.first %}id="{{ id }}"{% endif %} aria-label="Objeto {{ forloop.counter }}" placeholder="Escribe el objeto o elígelo de la lista" autocomplete="off">
+      <button type="button" class="boton icono quitar" data-quitar-objeto aria-label="Quitar objeto" title="Quitar objeto">{% include "_ico.html" with i="quitar" %}</button></li>
+  {% endfor %}
+  </ul>
+  <template data-plantilla-objeto>
+    <li class="objeto-fila"><input type="text" name="{{ name }}" maxlength="255" aria-label="Objeto" placeholder="Escribe el objeto o elígelo de la lista" autocomplete="off">
+      <button type="button" class="boton icono quitar" data-quitar-objeto aria-label="Quitar objeto" title="Quitar objeto">{% include "_ico.html" with i="quitar" %}</button></li>
+  </template>
+  <div class="con-herramientas">
+    <button type="button" class="boton chico" id="abrir-objetos" aria-haspopup="dialog">{% include "_ico.html" with i="doc" %}Seleccionar objetos</button>
+    <button type="button" class="boton chico" data-otro-objeto>{% include "_ico.html" with i="mas" %} Escribir otro</button>
+  </div>
+  <small class="tenue bloque"><a href="{% url 'facturas:objetos' %}" target="_blank" rel="noopener">Administrar objetos</a></small>
+</div>

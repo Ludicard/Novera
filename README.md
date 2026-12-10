@@ -12,6 +12,10 @@ cada factura se calcula solo.
 - **Listado de facturas** con pestañas por estado (con conteos y montos), búsqueda en vivo (tecla `/`),
   filtros con etiquetas, columnas ordenables, vencimiento relativo, cobro rápido desde la fila y selección
   múltiple para marcar varias como cobradas o exportarlas.
+- **Objeto con varios objetos y catálogo:** el objeto de la factura se escribe en una línea por objeto (se guardan juntos,
+  separados por « | », como en FactureroMovil). «Seleccionar objetos» abre una ventana con el catálogo para marcar varios;
+  «Administrar objetos» (`/facturas/objetos/`) lo gestiona. Al guardar una factura con objetos escritos a mano que no
+  están en el catálogo, se pregunta si se guardan. El catálogo empieza vacío.
 - **Pagos y abonos parciales** por transferencia, depósito, cheque, efectivo o retención.
 - **Estado calculado** (nunca a mano): Pendiente, Abono parcial, Vencida, Pagada, Anulada.
 - **Panel de inicio** con filtros (periodo y cliente): facturado, cobrado, por cobrar, vencido, ticket y días

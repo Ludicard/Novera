@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Objetos de factura{% endblock %}
+{% block content %}
+<a class="volver" href="{% url 'facturas:lista' %}">← Facturas</a>
+<div class="encabezado"><div><h1>Objetos de factura</h1><span class="tenue">Los que se ofrecen en «Seleccionar objetos» al registrar una factura o recibo</span></div></div>
+<div class="rejilla panel">
+  <section class="tarjeta sin-relleno desplazable">
+    <table class="lista">
+      <thead><tr><th>Objeto</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for o in objetos %}
+        <tr class="{% if not o.activo %}inactiva{% endif %}{% if editando.pk == o.pk %} seleccionada{% endif %}">
+          <td><strong>{{ o.nombre }}</strong></td>
+          <td>{% if o.activo %}<span class="estado pagada">Activo</span>{% else %}<span class="estado anulada">Inactivo</span>{% endif %}</td>
+          <td class="acciones-col nowrap">
+            <a class="boton chico" href="{% url 'facturas:objeto_editar' o.pk %}">Editar</a>
+            <form method="post" action="{% url 'facturas:objeto_activar' o.pk %}" class="en-linea">{% csrf_token %}
+              <button class="boton chico {% if o.activo %}texto-rojo{% endif %}">{% if o.activo %}Desactivar{% else %}Activar{% endif %}</button></form>
+            <form method="post" action="{% url 'facturas:objeto_eliminar' o.pk %}" class="en-linea" onsubmit="return confirm(this.dataset.pregunta)" data-pregunta="¿Eliminar «{{ o.nombre }}» del catálogo? Las facturas que ya lo tienen no cambian.">{% csrf_token %}
+              <button class="boton chico texto-rojo" aria-label="Eliminar {{ o.nombre }}" title="Eliminar">{% include "_ico.html" with i="quitar" %}Eliminar</button></form>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="3" class="vacio-tabla">Aún no hay objetos. Agrégalos aquí o al guardar una factura con un objeto nuevo.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <form method="post" class="tarjeta formulario" action="{% if editando %}{% url 'facturas:objeto_editar' editando.pk %}{% else %}{% url 'facturas:objetos' %}{% endif %}">
+    {% csrf_token %}
+    <h2>{% if editando %}Editar objeto{% else %}Agregar objeto{% endif %}</h2>
+    <div class="campos">
+      <div class="campo activo">{% include "usuarios/_campo.html" with campo=form.nombre %}</div>
+      <div class="campo"><label class="interruptor-campo">{{ form.activo }} Activo</label><small>{{ form.activo.help_text }}</small></div>
+    </div>
+    <div class="acciones"><button class="boton primario">{% if editando %}Guardar cambios{% else %}Agregar{% endif %}</button>
+      {% if editando %}<a href="{% url 'facturas:objetos' %}">Cancelar</a>{% endif %}</div>
+    <p class="tenue">Cambiar, desactivar o eliminar un objeto no cambia las facturas que ya lo tienen.</p>
+  </form>
+</div>
+{% endblock %}
