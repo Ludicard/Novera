@@ -182,8 +182,9 @@ class LineaForm(forms.ModelForm):
         fields = ["tipo", "descripcion", "cantidad", "unidad", "precio_unitario"]
         widgets = {
             "cantidad": forms.NumberInput(attrs={"step": "0.01", "min": "0.01"}),
-            "precio_unitario": forms.NumberInput(attrs={"step": "0.01", "min": "0"}),
+            "precio_unitario": forms.NumberInput(attrs={"step": "0.01", "min": "0", "aria-label": "Precio unitario"}),
             "unidad": forms.TextInput(attrs={"size": 4}),
+            "descripcion": forms.TextInput(attrs={"aria-label": "Descripción", "class": "descripcion-linea"}),
         }
 
 

@@ -511,7 +511,11 @@ body.con-seleccion .contenedor { padding-bottom: 6rem; }
 .segmentado button + button { border-left: 1px solid var(--borde); }
 .segmentado button.activo { background: var(--primario-claro); color: var(--primario-texto); font-weight: 600; }
 .segmentado button:focus-visible { outline: 2px solid var(--primario-texto); outline-offset: -2px; }
-.tabla-lineas .col-descripcion { min-width: 260px; }
+.tabla-lineas .col-descripcion { min-width: 280px; }
+.tabla-lineas .descripcion-linea { width: 100%; font-weight: 600; }
+.tabla-lineas .col-precio { width: 130px; }
+.tabla-lineas .col-precio input { width: 100%; text-align: right; }
+.nota-lineas { font-size: .85rem; margin: .4rem 0 0; }
 .tabla-lineas .col-cantidad { width: 150px; }
 .cantidad-unidad { display: inline-flex; align-items: center; gap: .4rem; }
 .cantidad-unidad input { width: 6rem; }

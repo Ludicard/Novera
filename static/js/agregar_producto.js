@@ -1,6 +1,7 @@
 /* Proforma: ventana «Agregar producto». Carga el catálogo cada vez que se abre (así salen también los productos
    creados en «Administrar productos» en otra pestaña), filtra por texto y tipo, y agrega cada producto como una
-   línea del detalle con su descripción, unidad y precio. Si el producto ya está, le suma la cantidad. */
+   línea del detalle con su descripción, unidad y precio (editables en la línea, solo para esta proforma). Si el
+   producto ya está tal cual, le suma la cantidad. */
 (function () {
   "use strict";
   var bloque = document.querySelector("[data-lineas-proforma]");
@@ -12,14 +13,14 @@
   var zona = document.getElementById("resultado-productos"), buscar = document.getElementById("buscar-producto");
   var sin = document.getElementById("sin-productos"), estado = document.getElementById("productos-agregados");
   var sinLineas = bloque.querySelector("[data-sin-lineas]");
-  var dinero = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
   var tipoFiltro = "", agregados = 0, pedido = 0;
 
   function filas() {
     return Array.prototype.filter.call(cuerpo.querySelectorAll("[data-fila]"), function (f) { return !f.hidden; });
   }
   function campo(fila, nombre) { return fila.querySelector('[name$="-' + nombre + '"]'); }
-  function actualizarVacio() { sinLineas.hidden = filas().length > 0; }
+  var conLineas = bloque.querySelector("[data-con-lineas]");
+  function actualizarVacio() { sinLineas.hidden = filas().length > 0; conLineas.hidden = !filas().length; }
   function recalcular() { bloque.dispatchEvent(new Event("input", { bubbles: true })); }  // formset.js recalcula el total
 
   function marcar() {
@@ -74,10 +75,8 @@
       campo(fila, "unidad").value = li.dataset.unidad;
       campo(fila, "precio_unitario").value = li.dataset.precio;
       campo(fila, "cantidad").value = c;
-      fila.querySelector('[data-ver="descripcion"]').textContent = li.dataset.descripcion;
       fila.querySelector('[data-ver="tipo"]').textContent = li.dataset.tipo === "MATERIAL" ? "Material" : "Mano de obra";
       fila.querySelector('[data-ver="unidad"]').textContent = li.dataset.unidad;
-      fila.querySelector('[data-ver="precio"]').textContent = dinero.format(parseFloat(li.dataset.precio));
     }
     agregados++;
     estado.textContent = agregados + (agregados === 1 ? " producto agregado" : " productos agregados");
